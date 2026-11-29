@@ -1,8 +1,9 @@
 import React from 'react';
 import { Tabs, useRouter } from 'expo-router';
-import { Image, TouchableOpacity, Text, View } from 'react-native';
+import { TouchableOpacity, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../src/context/AuthContext';
+import { BrandLogo } from '../../src/components/BrandLogo';
 
 export default function TabLayout() {
   const router = useRouter();
@@ -34,10 +35,9 @@ export default function TabLayout() {
           fontSize: 16,
         },
         headerLeft: () => (
-          <Image
-            source={require('../../assets/logo.jpeg')}
-            style={{ width: 32, height: 32, borderRadius: 8, marginLeft: 16 }}
-          />
+          <View style={{ marginLeft: 16 }}>
+            <BrandLogo size={32} />
+          </View>
         ),
         headerRight: () => (
           <TouchableOpacity

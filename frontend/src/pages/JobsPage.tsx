@@ -946,7 +946,20 @@ export const JobsPage: React.FC = () => {
 
                   </div>
                 );
-              })
+              })}
+
+              {/* Lazy Loading Sentinel & Progress Indicator */}
+              {visibleCount < allJobs.length ? (
+                <div ref={loadMoreRef} className="py-6 flex items-center justify-center gap-2 text-xs font-semibold text-slate-500">
+                  <div className="w-4 h-4 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
+                  <span>Loading more teaching openings ({visibleCount} of {allJobs.length})...</span>
+                </div>
+              ) : (
+                <div className="py-4 text-center text-[11px] font-semibold text-slate-400">
+                  Showing all {allJobs.length} verified teaching openings
+                </div>
+              )}
+              </>
             )}
           </main>
 

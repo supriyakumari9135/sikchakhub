@@ -13,6 +13,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { fetchFromApi } from '../../src/api/client';
 import { useAuth } from '../../src/context/AuthContext';
+import { BrandLogo } from '../../src/components/BrandLogo';
 import { Interview, JobApplication } from '../../src/types';
 
 export default function ApplicationsScreen() {
@@ -43,9 +44,7 @@ export default function ApplicationsScreen() {
   if (!isAuthenticated) {
     return (
       <View style={styles.authGate}>
-        <View style={styles.authIconWrap}>
-          <Ionicons name="document-text-outline" size={34} color="#ea580c" />
-        </View>
+        <BrandLogo size={64} />
         <Text style={styles.authTitle}>Track Your Applications</Text>
         <Text style={styles.authSub}>
           Sign in with your SikchaKhub Job Seeker account to view applied teaching jobs, AI match scores, and interview calls.

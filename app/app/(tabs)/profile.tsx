@@ -13,6 +13,7 @@ import {
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../src/context/AuthContext';
+import { BrandLogo } from '../../src/components/BrandLogo';
 
 export default function MobileProfileScreen() {
   const router = useRouter();
@@ -36,9 +37,7 @@ export default function MobileProfileScreen() {
   if (!isAuthenticated || !user) {
     return (
       <View style={styles.authGate}>
-        <View style={styles.authIconWrap}>
-          <Ionicons name="person-circle-outline" size={44} color="#ea580c" />
-        </View>
+        <BrandLogo size={68} />
         <Text style={styles.authTitle}>Job Seeker Account</Text>
         <Text style={styles.authSub}>
           Log in with the exact same SikchaKhub website Job Seeker email & password to sync your CV, saved profile, and applications.
