@@ -695,7 +695,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   };
 
   return (
-    <div className="min-h-[calc(100vh-140px)] bg-gradient-to-br from-[#FFFDF9] via-[#FFF6EB] to-[#FFF0DD] relative overflow-hidden py-8 sm:py-12 px-4 sm:px-6 lg:px-8 flex items-center justify-center selection:bg-orange-500 selection:text-white">
+    <div className="min-h-[calc(100vh-72px)] lg:h-[calc(100vh-72px)] lg:overflow-hidden bg-gradient-to-br from-[#FFFDF9] via-[#FFF6EB] to-[#FFF0DD] relative overflow-x-hidden py-6 sm:py-8 px-4 sm:px-6 lg:px-8 flex items-center justify-center selection:bg-orange-500 selection:text-white">
       {/* Dynamic Ambient Background Glows */}
       <div className="absolute -top-24 -left-24 w-[460px] h-[460px] bg-gradient-to-tr from-orange-300/30 via-amber-200/25 to-transparent rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-24 -right-24 w-[480px] h-[480px] bg-gradient-to-bl from-orange-300/25 via-rose-200/20 to-transparent rounded-full blur-3xl pointer-events-none" />
@@ -703,11 +703,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
       {/* Main Layout Container */}
       <div
-        className={`w-full ${selectedPortal === "TEACHER" && mode === "REGISTER" ? "max-w-7xl" : "max-w-6xl"} relative z-10`}
+        className={`w-full lg:h-full ${selectedPortal === "TEACHER" && mode === "REGISTER" ? "max-w-7xl" : "max-w-6xl"} relative z-10`}
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          {/* Left Hero Column (Warm Editorial Brand Value & Trust) - Visible on lg screens */}
-          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between space-y-6 py-2">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center lg:items-stretch lg:h-full">
+          {/* Left Hero Column (Sticky / Fixed in place on lg screens) */}
+          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between space-y-6 py-2 lg:h-full lg:overflow-hidden">
             <div className="space-y-5">
               <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold bg-[#FFF3E8] border border-orange-200/90 text-orange-700 shadow-2xs">
                 <GraduationCap className="w-4 h-4 text-orange-500" />
@@ -891,9 +891,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             </div>
           </div>
 
-          {/* Right Main Authentication Card */}
+          {/* Right Main Authentication Card (Independently Scrollable) */}
           <div
-            className={`lg:col-span-7 bg-white/95 backdrop-blur-xl rounded-3xl border border-orange-100/90 shadow-2xl shadow-orange-500/10 p-6 sm:p-8 lg:p-10 flex flex-col justify-between ${selectedPortal === "TEACHER" && mode === "REGISTER" ? "max-h-[88vh] overflow-y-auto" : ""}`}
+            className="lg:col-span-7 bg-white/95 backdrop-blur-xl rounded-3xl border border-orange-100/90 shadow-2xl shadow-orange-500/10 p-6 sm:p-8 lg:p-10 flex flex-col justify-between lg:h-full lg:overflow-y-auto"
           >
             <div>
               {/* 1. MODE TOGGLE FIRST (Matching Modern Login/Sign Up Pill Design) */}
