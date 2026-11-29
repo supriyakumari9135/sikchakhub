@@ -84,6 +84,8 @@ import { AdminCvScreeningVault } from '../components/admin/AdminCvScreeningVault
 import { AdminCandidateGroupsManager } from '../components/admin/AdminCandidateGroupsManager';
 import { AdminSubscriptionManager } from '../components/admin/AdminSubscriptionManager';
 import { AdminFeedbackManager } from '../components/admin/AdminFeedbackManager';
+import { AdminBulkInstitutesManager } from '../components/admin/AdminBulkInstitutesManager';
+import { AdminBulkTeachersManager } from '../components/admin/AdminBulkTeachersManager';
 import { PostJobModal } from '../components/PostJobModal';
 
 type AdminTab = 
@@ -104,6 +106,8 @@ type AdminTab =
   | 'EXPORTS'
   | 'SETTINGS'
   | 'FEEDBACK'
+  | 'BULK_INSTITUTES'
+  | 'BULK_TEACHERS'
   | 'AUDIT_LOGS';
 
 export const AdminDashboard: React.FC = () => {
@@ -862,7 +866,9 @@ export const AdminDashboard: React.FC = () => {
       group: 'USERS & INSTITUTIONS',
       items: [
         { id: 'TEACHERS' as AdminTab, label: 'Teachers / Job Seekers', icon: Users, count: kpis.totalTeachers },
+        { id: 'BULK_TEACHERS' as AdminTab, label: 'Bulk Teacher Upload', icon: FileSpreadsheet },
         { id: 'EMPLOYERS' as AdminTab, label: 'Employers / Institutions', icon: Building2, count: kpis.totalEmployers },
+        { id: 'BULK_INSTITUTES' as AdminTab, label: 'Bulk Institute Upload', icon: FileSpreadsheet },
         { id: 'SUBSCRIPTIONS' as AdminTab, label: 'Subscription & Access', icon: CreditCard },
         { id: 'VERIFICATION' as AdminTab, label: 'Institution Approvals', icon: CheckCircle2, badge: pendingVerificationInstitutions.length },
       ],
@@ -2848,6 +2854,20 @@ export const AdminDashboard: React.FC = () => {
           {/* TAB 15: AUDIT LOGS */}
           {activeTab === 'FEEDBACK' && (
             <AdminFeedbackManager
+              token={token}
+              onFeedbackToast={(message, type) => showToast(message, type || 'success')}
+            />
+          )}
+
+          {activeTab === 'BULK_INSTITUTES' && (
+            <AdminBulkInstitutesManager
+              token={token}
+              onFeedbackToast={(message, type) => showToast(message, type || 'success')}
+            />
+          )}
+
+          {activeTab === 'BULK_TEACHERS' && (
+            <AdminBulkTeachersManager
               token={token}
               onFeedbackToast={(message, type) => showToast(message, type || 'success')}
             />

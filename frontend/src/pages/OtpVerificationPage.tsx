@@ -156,6 +156,10 @@ export const OtpVerificationPage: React.FC = () => {
   }, [redirectCountdown]);
 
   const handleGoToDashboard = () => {
+    if ((user as any)?.mustChangePassword) {
+      navigate("/set-new-password");
+      return;
+    }
     if (user?.role === "EMPLOYER") {
       navigate("/employer-dashboard");
     } else if (user?.role === "ADMIN" || user?.role === "HR") {

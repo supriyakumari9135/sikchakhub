@@ -13,6 +13,7 @@ const TeacherDashboard = React.lazy(() => import('./pages/TeacherDashboard').the
 const EmployerDashboard = React.lazy(() => import('./pages/EmployerDashboard').then(m => ({ default: m.EmployerDashboard })));
 const AdminDashboard = React.lazy(() => import('./pages/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
 const OtpVerificationPage = React.lazy(() => import('./pages/OtpVerificationPage').then(m => ({ default: m.OtpVerificationPage })));
+const SetNewPasswordPage = React.lazy(() => import('./pages/SetNewPasswordPage').then(m => ({ default: m.SetNewPasswordPage })));
 
 // Enterprise loading skeleton matching SikchaKhub theme
 const PageLoadingSkeleton: React.FC = () => (
@@ -46,6 +47,9 @@ const VerifiedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
   if (isUnverified) {
     return <Navigate to="/verify-otp" replace />;
+  }
+  if ((user as any)?.mustChangePassword) {
+    return <Navigate to="/set-new-password" replace />;
   }
   return <>{children}</>;
 };
@@ -113,6 +117,7 @@ export const App: React.FC = () => {
             <Route path="/register" element={<AuthPage initialMode="REGISTER" />} />
             <Route path="/verify-otp" element={<OtpVerificationPage />} />
             <Route path="/verify" element={<OtpVerificationPage />} />
+            <Route path="/set-new-password" element={<SetNewPasswordPage />} />
             <Route 
               path="/teacher-dashboard" 
               element={

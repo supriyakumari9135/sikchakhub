@@ -3294,4 +3294,608 @@ router.post('/subscriptions/requests/:requestId/approve', authenticateJWT, requi
   }
 });
 
+// GET /api/v1/admin/bulk-institutes - List all admin-imported institutes
+router.get('/bulk-institutes', authenticateJWT, requireRole(['ADMIN', 'HR']), async (_req: Request, res: Response) => {
+  try {
+    const importedUsers: any[] = await UserModel.find({ role: 'EMPLOYER', importedByAdmin: true })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const ownerIds = importedUsers.map((u) => u.id);
+    const institutions: any[] = await InstitutionModel.find({ ownerId: { $in: ownerIds } }).lean();
+    const instByOwner = new Map(institutions.map((i) => [i.ownerId, i]));
+
+    const list = importedUsers.map((u) => {
+      const inst = instByOwner.get(u.id);
+      return {
+        userId: u.id,
+        institutionId: inst?.id || '',
+        businessName: inst?.name || u.fullName,
+        type: inst?.type || 'SCHOOL',
+        location: inst?.city || '',
+        address: inst?.address || '',
+        email: u.email,
+        contactPersonName: inst?.contactPerson || u.fullName,
+        phone: inst?.phone || u.phone || '',
+        website: inst?.website || '',
+        isVerified: Boolean(u.isVerified),
+        verificationStatus: u.verificationStatus || 'PENDING_VERIFICATION',
+        mustChangePassword: Boolean(u.mustChangePassword),
+        isBlocked: Boolean(u.isBlocked || inst?.isBlocked),
+        accountStatus: u.status || (u.isBlocked ? 'BLOCKED' : 'ACTIVE'),
+        createdAt: u.createdAt,
+      };
+    });
+
+    return res.json({ success: true, institutes: list });
+  } catch (err: any) {
+    console.error('GET /admin/bulk-institutes error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to load imported institutes.' });
+  }
+});
+
+// POST /api/v1/admin/bulk-institutes - Bulk import institutes from Excel with default password Inst@123
+router.post('/bulk-institutes', authenticateJWT, requireRole(['ADMIN', 'HR']), async (req: Request, res: Response) => {
+  try {
+    const rows: any[] = Array.isArray(req.body?.institutes) ? req.body.institutes : [];
+    if (rows.length === 0) {
+      return res.status(400).json({ success: false, message: 'No institute rows provided.' });
+    }
+
+    const defaultPasswordHash = bcryptjs.hashSync('Inst@123', 10);
+    const created: any[] = [];
+    const skipped: { email: string; reason: string }[] = [];
+
+    for (const row of rows) {
+      const email = String(row.email || '').trim().toLowerCase();
+      const businessName = String(row.businessName || '').trim();
+      const location = String(row.location || '').trim();
+      const address = String(row.address || '').trim();
+      const contactPersonName = String(row.contactPersonName || '').trim() || businessName || 'Institution Admin';
+      const phone = String(row.phone || '').trim();
+      const website = String(row.website || '').trim();
+
+      if (!email || !email.includes('@') || !businessName) {
+        skipped.push({ email: email || '(missing)', reason: 'Missing valid email or business name' });
+        continue;
+      }
+
+      const existing = await UserModel.findOne({ email }).lean();
+      if (existing) {
+        skipped.push({ email, reason: 'Email already registered' });
+        continue;
+      }
+
+      const userId = `usr-inst-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const instId = `inst-bulk-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+      await UserModel.create({
+        id: userId,
+        email,
+        phone,
+        passwordHash: defaultPasswordHash,
+        role: 'EMPLOYER',
+        fullName: contactPersonName,
+        isVerified: false,
+        emailVerified: false,
+        phoneVerified: false,
+        verificationStatus: 'PENDING_VERIFICATION',
+        mustChangePassword: true,
+        importedByAdmin: true,
+      });
+
+      await InstitutionModel.create({
+        id: instId,
+        ownerId: userId,
+        name: businessName,
+        type: 'SCHOOL',
+        city: location || 'India',
+        state: 'India',
+        address: address || location || 'India',
+        pincode: '000000',
+        website,
+        contactPerson: contactPersonName,
+        phone,
+        termsAccepted: true,
+        verificationStatus: 'VERIFIED',
+      });
+
+      created.push({ email, businessName, location });
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: `Imported ${created.length} institute(s)${skipped.length ? `, skipped ${skipped.length}` : ''}.`,
+      createdCount: created.length,
+      skippedCount: skipped.length,
+      created,
+      skipped,
+    });
+  } catch (err: any) {
+    console.error('POST /admin/bulk-institutes error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to import institutes.' });
+  }
+});
+
+// PATCH /api/v1/admin/bulk-institutes/:userId - Edit an imported institute (including Gmail/Email & all info)
+router.patch('/bulk-institutes/:userId', authenticateJWT, requireRole(['ADMIN', 'HR']), async (req: Request, res: Response) => {
+  try {
+    const { userId } = req.params;
+    const { email, businessName, type, location, address, contactPersonName, phone, website } = req.body || {};
+
+    let normalizedEmail: string | undefined;
+    if (email !== undefined) {
+      normalizedEmail = String(email).trim().toLowerCase();
+      if (!normalizedEmail || !normalizedEmail.includes('@')) {
+        return res.status(400).json({ success: false, message: 'Please provide a valid email address.' });
+      }
+      const conflict = await UserModel.findOne({ email: normalizedEmail, id: { $ne: userId } }).lean();
+      if (conflict) {
+        return res.status(400).json({ success: false, message: 'Another account already uses this email.' });
+      }
+    }
+
+    await UserModel.findOneAndUpdate(
+      { id: userId },
+      {
+        ...(normalizedEmail !== undefined ? { email: normalizedEmail } : {}),
+        ...(contactPersonName !== undefined ? { fullName: String(contactPersonName).trim() } : {}),
+        ...(phone !== undefined ? { phone: String(phone).trim() } : {}),
+      }
+    );
+
+    const updatedInst = await InstitutionModel.findOneAndUpdate(
+      { ownerId: userId },
+      {
+        ...(businessName !== undefined ? { name: String(businessName).trim() } : {}),
+        ...(type !== undefined ? { type: String(type).trim() } : {}),
+        ...(location !== undefined ? { city: String(location).trim() } : {}),
+        ...(address !== undefined ? { address: String(address).trim() } : {}),
+        ...(contactPersonName !== undefined ? { contactPerson: String(contactPersonName).trim() } : {}),
+        ...(phone !== undefined ? { phone: String(phone).trim() } : {}),
+        ...(website !== undefined ? { website: String(website).trim() } : {}),
+      },
+      { new: true }
+    ).lean();
+
+    if (!updatedInst) {
+      return res.status(404).json({ success: false, message: 'Institute not found.' });
+    }
+
+    return res.json({ success: true, message: 'Institute updated successfully.', institution: updatedInst });
+  } catch (err: any) {
+    console.error('PATCH /admin/bulk-institutes/:userId error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to update institute.' });
+  }
+});
+
+// PATCH /api/v1/admin/bulk-institutes/:userId/block - Block, Temporary Block, or Unblock an institute
+router.patch('/bulk-institutes/:userId/block', authenticateJWT, requireRole(['ADMIN', 'HR']), async (req: Request, res: Response) => {
+  try {
+    const { userId } = req.params;
+    const action = String(req.body?.action || 'BLOCK').toUpperCase();
+    const reason = String(req.body?.reason || '').trim();
+
+    const isUnblock = action === 'UNBLOCK';
+    const isTemp = action === 'TEMP_BLOCK';
+
+    await UserModel.findOneAndUpdate(
+      { id: userId },
+      {
+        isBlocked: !isUnblock,
+        status: isUnblock ? 'ACTIVE' : isTemp ? 'SUSPENDED' : 'BLOCKED',
+        blockReason: isUnblock ? '' : reason || (isTemp ? 'Temporarily blocked by Admin' : 'Blocked by Admin'),
+      }
+    );
+
+    await InstitutionModel.findOneAndUpdate(
+      { ownerId: userId },
+      {
+        isBlocked: !isUnblock,
+        verificationStatus: isUnblock ? 'VERIFIED' : isTemp ? 'SUSPENDED' : 'BLOCKED',
+        blockReason: isUnblock ? '' : reason || (isTemp ? 'Temporarily blocked by Admin' : 'Blocked by Admin'),
+      }
+    );
+
+    return res.json({
+      success: true,
+      message: isUnblock
+        ? 'Institute unblocked successfully.'
+        : isTemp
+          ? 'Institute temporarily blocked.'
+          : 'Institute blocked permanently.',
+    });
+  } catch (err: any) {
+    console.error('PATCH /admin/bulk-institutes/:userId/block error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to update block status.' });
+  }
+});
+
+// DELETE /api/v1/admin/bulk-institutes/:userId - Delete a single imported institute
+router.delete('/bulk-institutes/:userId', authenticateJWT, requireRole(['ADMIN', 'HR']), async (req: Request, res: Response) => {
+  try {
+    const { userId } = req.params;
+    await InstitutionModel.deleteMany({ ownerId: userId });
+    await UserModel.deleteOne({ id: userId });
+    return res.json({ success: true, message: 'Institute deleted successfully.' });
+  } catch (err: any) {
+    console.error('DELETE /admin/bulk-institutes/:userId error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to delete institute.' });
+  }
+});
+
+// POST /api/v1/admin/bulk-institutes/bulk-delete - Bulk delete multiple imported institutes
+router.post('/bulk-institutes/bulk-delete', authenticateJWT, requireRole(['ADMIN', 'HR']), async (req: Request, res: Response) => {
+  try {
+    const userIds: string[] = Array.isArray(req.body?.userIds) ? req.body.userIds : [];
+    if (userIds.length === 0) {
+      return res.status(400).json({ success: false, message: 'No institutes selected.' });
+    }
+    await InstitutionModel.deleteMany({ ownerId: { $in: userIds } });
+    await UserModel.deleteMany({ id: { $in: userIds } });
+    return res.json({ success: true, message: `Deleted ${userIds.length} institute(s) successfully.` });
+  } catch (err: any) {
+    console.error('POST /admin/bulk-institutes/bulk-delete error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to bulk delete institutes.' });
+  }
+});
+
+// =========================================================================
+// BULK TEACHER / JOB SEEKER EXCEL IMPORT & MANAGEMENT
+// =========================================================================
+
+// GET /api/v1/admin/bulk-teachers - List all admin-imported teachers
+router.get('/bulk-teachers', authenticateJWT, requireRole(['ADMIN', 'HR']), async (_req: Request, res: Response) => {
+  try {
+    const importedUsers: any[] = await UserModel.find({ role: 'TEACHER', importedByAdmin: true })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const userIds = importedUsers.map((u) => u.id);
+    const profiles: any[] = await TeacherProfileModel.find({ userId: { $in: userIds } }).lean();
+    const profByUser = new Map(profiles.map((p) => [p.userId, p]));
+
+    const list = importedUsers.map((u) => {
+      const p = profByUser.get(u.id);
+      return {
+        userId: u.id,
+        profileId: p?.id || '',
+        name: u.fullName,
+        email: u.email,
+        phone: u.phone || '',
+        subjectKeyskills: p?.subjects?.join(', ') || p?.skills?.join(', ') || '',
+        currentLocation: p?.currentCity || '',
+        preferredLocations: p?.preferredCities?.join(', ') || '',
+        totalExperience: p?.experienceYears ?? 0,
+        currCompanyName: p?.currentCompany || p?.previousSchool || '',
+        currCompanyDesignation: p?.currentDesignation || '',
+        roleTitle: p?.roleTitle || p?.headline || '',
+        currentSalary: p?.currentSalaryLPA ?? '',
+        noticePeriod: p?.joiningAvailability || `${p?.noticePeriodDays ?? 30} Days`,
+        ugDegree: p?.ugDegree || '',
+        ugSpecialization: p?.ugSpecialization || '',
+        ugUniversity: p?.ugUniversity || '',
+        ugGraduationYear: p?.ugGraduationYear || '',
+        pgDegree: p?.pgDegree || '',
+        pgSpecialization: p?.pgSpecialization || '',
+        pgUniversity: p?.pgUniversity || '',
+        pgGraduationYear: p?.pgGraduationYear || '',
+        doctorateDegree: p?.doctorateDegree || '',
+        doctorateSpecialization: p?.doctorateSpecialization || '',
+        doctorateUniversity: p?.doctorateUniversity || '',
+        doctorateGraduationYear: p?.doctorateGraduationYear || '',
+        gender: p?.gender || u.gender || '',
+        maritalStatus: p?.maritalStatus || '',
+        homeTown: p?.homeTown || '',
+        pinCode: p?.pinCode || '',
+        dateOfBirth: p?.dateOfBirth || '',
+        permanentAddress: p?.permanentAddress || '',
+        isVerified: Boolean(u.isVerified),
+        verificationStatus: u.verificationStatus || 'PENDING_VERIFICATION',
+        mustChangePassword: Boolean(u.mustChangePassword),
+        isBlocked: Boolean(u.isBlocked),
+        accountStatus: u.status || (u.isBlocked ? 'BLOCKED' : 'ACTIVE'),
+        createdAt: u.createdAt,
+      };
+    });
+
+    return res.json({ success: true, teachers: list });
+  } catch (err: any) {
+    console.error('GET /admin/bulk-teachers error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to load imported teachers.' });
+  }
+});
+
+// POST /api/v1/admin/bulk-teachers - Bulk import teachers from Excel with default password Tech@123
+router.post('/bulk-teachers', authenticateJWT, requireRole(['ADMIN', 'HR']), async (req: Request, res: Response) => {
+  try {
+    const rows: any[] = Array.isArray(req.body?.teachers) ? req.body.teachers : [];
+    if (rows.length === 0) {
+      return res.status(400).json({ success: false, message: 'No teacher rows provided.' });
+    }
+
+    const defaultPasswordHash = bcryptjs.hashSync('Tech@123', 10);
+    const created: any[] = [];
+    const skipped: { email: string; reason: string }[] = [];
+
+    for (const row of rows) {
+      const email = String(row.email || '').trim().toLowerCase();
+      const name = String(row.name || '').trim();
+      const phone = String(row.phone || '').trim();
+
+      if (!email || !email.includes('@') || !name) {
+        skipped.push({ email: email || '(missing)', reason: 'Missing valid email or name' });
+        continue;
+      }
+
+      const existing = await UserModel.findOne({ email }).lean();
+      if (existing) {
+        skipped.push({ email, reason: 'Email already registered' });
+        continue;
+      }
+
+      const expMatch = String(row.totalExperience || '0').match(/\d+(\.\d+)?/);
+      const expYears = expMatch ? parseFloat(expMatch[0]) : 0;
+      const salMatch = String(row.currentSalary || '').match(/\d+(\.\d+)?/);
+      const currentSalaryLPA = salMatch ? parseFloat(salMatch[0]) : undefined;
+      const noticeMatch = String(row.noticePeriod || '').match(/\d+/);
+      const noticePeriodDays = noticeMatch ? parseInt(noticeMatch[0], 10) : 30;
+
+      const subjectsArr = String(row.subjectKeyskills || '')
+        .split(/[,;/|]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const preferredArr = String(row.preferredLocations || '')
+        .split(/[,;/|]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const highestQual =
+        String(row.doctorateDegree || '').trim() ||
+        String(row.pgDegree || '').trim() ||
+        String(row.ugDegree || '').trim() ||
+        'Graduate';
+
+      const userId = `usr-tch-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const profileId = `prof-bulk-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+      await UserModel.create({
+        id: userId,
+        email,
+        phone,
+        passwordHash: defaultPasswordHash,
+        role: 'TEACHER',
+        fullName: name,
+        gender: String(row.gender || '').trim() || undefined,
+        isVerified: false,
+        emailVerified: false,
+        phoneVerified: false,
+        verificationStatus: 'PENDING_VERIFICATION',
+        mustChangePassword: true,
+        importedByAdmin: true,
+      });
+
+      await TeacherProfileModel.create({
+        id: profileId,
+        userId,
+        headline: String(row.roleTitle || row.currCompanyDesignation || subjectsArr[0] || 'Educator').trim(),
+        gender: String(row.gender || '').trim() || undefined,
+        experienceYears: expYears,
+        highestQualification: highestQual,
+        degree: String(row.pgSpecialization || row.ugSpecialization || highestQual).trim(),
+        teachingLevels: ['TGT', 'PGT'],
+        subjects: subjectsArr.length > 0 ? subjectsArr.slice(0, 8) : ['General'],
+        skills: subjectsArr,
+        previousSchool: String(row.currCompanyName || '').trim(),
+        boards: ['CBSE'],
+        currentCity: String(row.currentLocation || row.homeTown || 'India').trim(),
+        preferredCities: preferredArr,
+        isWillingToRelocate: preferredArr.length > 0,
+        currentSalaryLPA,
+        noticePeriodDays,
+        joiningAvailability: String(row.noticePeriod || '30 Days').trim() || '30 Days',
+        currentCompany: String(row.currCompanyName || '').trim(),
+        currentDesignation: String(row.currCompanyDesignation || '').trim(),
+        roleTitle: String(row.roleTitle || '').trim(),
+        ugDegree: String(row.ugDegree || '').trim(),
+        ugSpecialization: String(row.ugSpecialization || '').trim(),
+        ugUniversity: String(row.ugUniversity || '').trim(),
+        ugGraduationYear: String(row.ugGraduationYear || '').trim(),
+        pgDegree: String(row.pgDegree || '').trim(),
+        pgSpecialization: String(row.pgSpecialization || '').trim(),
+        pgUniversity: String(row.pgUniversity || '').trim(),
+        pgGraduationYear: String(row.pgGraduationYear || '').trim(),
+        doctorateDegree: String(row.doctorateDegree || '').trim(),
+        doctorateSpecialization: String(row.doctorateSpecialization || '').trim(),
+        doctorateUniversity: String(row.doctorateUniversity || '').trim(),
+        doctorateGraduationYear: String(row.doctorateGraduationYear || '').trim(),
+        maritalStatus: String(row.maritalStatus || '').trim(),
+        homeTown: String(row.homeTown || '').trim(),
+        pinCode: String(row.pinCode || '').trim(),
+        dateOfBirth: String(row.dateOfBirth || '').trim(),
+        permanentAddress: String(row.permanentAddress || '').trim(),
+        profileCompletionScore: 85,
+      });
+
+      created.push({ email, name });
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: `Imported ${created.length} teacher(s)${skipped.length ? `, skipped ${skipped.length}` : ''}.`,
+      createdCount: created.length,
+      skippedCount: skipped.length,
+      created,
+      skipped,
+    });
+  } catch (err: any) {
+    console.error('POST /admin/bulk-teachers error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to import teachers.' });
+  }
+});
+
+// PATCH /api/v1/admin/bulk-teachers/:userId - Edit an imported teacher (Gmail/Email & ALL 30 Excel fields)
+router.patch('/bulk-teachers/:userId', authenticateJWT, requireRole(['ADMIN', 'HR']), async (req: Request, res: Response) => {
+  try {
+    const { userId } = req.params;
+    const b = req.body || {};
+    const {
+      email, name, phone, currentLocation, preferredLocations, subjectKeyskills,
+      totalExperience, currCompanyName, currCompanyDesignation, roleTitle, currentSalary, noticePeriod,
+      ugDegree, ugSpecialization, ugUniversity, ugGraduationYear,
+      pgDegree, pgSpecialization, pgUniversity, pgGraduationYear,
+      doctorateDegree, doctorateSpecialization, doctorateUniversity, doctorateGraduationYear,
+      gender, maritalStatus, homeTown, pinCode, dateOfBirth, permanentAddress,
+    } = b;
+
+    let normalizedEmail: string | undefined;
+    if (email !== undefined) {
+      normalizedEmail = String(email).trim().toLowerCase();
+      if (!normalizedEmail || !normalizedEmail.includes('@')) {
+        return res.status(400).json({ success: false, message: 'Please provide a valid email address.' });
+      }
+      const conflict = await UserModel.findOne({ email: normalizedEmail, id: { $ne: userId } }).lean();
+      if (conflict) {
+        return res.status(400).json({ success: false, message: 'Another account already uses this email.' });
+      }
+    }
+
+    await UserModel.findOneAndUpdate(
+      { id: userId },
+      {
+        ...(normalizedEmail !== undefined ? { email: normalizedEmail } : {}),
+        ...(name !== undefined ? { fullName: String(name).trim() } : {}),
+        ...(phone !== undefined ? { phone: String(phone).trim() } : {}),
+        ...(gender !== undefined ? { gender: String(gender).trim() } : {}),
+      }
+    );
+
+    const profileUpdates: any = {};
+    if (currentLocation !== undefined) profileUpdates.currentCity = String(currentLocation).trim();
+    if (preferredLocations !== undefined) {
+      profileUpdates.preferredCities = String(preferredLocations).split(/[,;/|]+/).map((s) => s.trim()).filter(Boolean);
+    }
+    if (totalExperience !== undefined) profileUpdates.experienceYears = Number(totalExperience) || 0;
+    if (currentSalary !== undefined) {
+      const salMatch = String(currentSalary).match(/\d+(\.\d+)?/);
+      profileUpdates.currentSalaryLPA = salMatch ? parseFloat(salMatch[0]) : undefined;
+    }
+    if (noticePeriod !== undefined) {
+      profileUpdates.joiningAvailability = String(noticePeriod).trim();
+      const nm = String(noticePeriod).match(/\d+/);
+      if (nm) profileUpdates.noticePeriodDays = parseInt(nm[0], 10);
+    }
+    if (currCompanyName !== undefined) {
+      profileUpdates.currentCompany = String(currCompanyName).trim();
+      profileUpdates.previousSchool = String(currCompanyName).trim();
+    }
+    if (currCompanyDesignation !== undefined) profileUpdates.currentDesignation = String(currCompanyDesignation).trim();
+    if (roleTitle !== undefined) {
+      profileUpdates.roleTitle = String(roleTitle).trim();
+      profileUpdates.headline = String(roleTitle).trim();
+    }
+    if (subjectKeyskills !== undefined) {
+      const arr = String(subjectKeyskills).split(/[,;/|]+/).map((s) => s.trim()).filter(Boolean);
+      profileUpdates.subjects = arr;
+      profileUpdates.skills = arr;
+    }
+    if (ugDegree !== undefined) profileUpdates.ugDegree = String(ugDegree).trim();
+    if (ugSpecialization !== undefined) profileUpdates.ugSpecialization = String(ugSpecialization).trim();
+    if (ugUniversity !== undefined) profileUpdates.ugUniversity = String(ugUniversity).trim();
+    if (ugGraduationYear !== undefined) profileUpdates.ugGraduationYear = String(ugGraduationYear).trim();
+    if (pgDegree !== undefined) profileUpdates.pgDegree = String(pgDegree).trim();
+    if (pgSpecialization !== undefined) profileUpdates.pgSpecialization = String(pgSpecialization).trim();
+    if (pgUniversity !== undefined) profileUpdates.pgUniversity = String(pgUniversity).trim();
+    if (pgGraduationYear !== undefined) profileUpdates.pgGraduationYear = String(pgGraduationYear).trim();
+    if (doctorateDegree !== undefined) profileUpdates.doctorateDegree = String(doctorateDegree).trim();
+    if (doctorateSpecialization !== undefined) profileUpdates.doctorateSpecialization = String(doctorateSpecialization).trim();
+    if (doctorateUniversity !== undefined) profileUpdates.doctorateUniversity = String(doctorateUniversity).trim();
+    if (doctorateGraduationYear !== undefined) profileUpdates.doctorateGraduationYear = String(doctorateGraduationYear).trim();
+    if (gender !== undefined) profileUpdates.gender = String(gender).trim();
+    if (maritalStatus !== undefined) profileUpdates.maritalStatus = String(maritalStatus).trim();
+    if (homeTown !== undefined) profileUpdates.homeTown = String(homeTown).trim();
+    if (pinCode !== undefined) profileUpdates.pinCode = String(pinCode).trim();
+    if (dateOfBirth !== undefined) profileUpdates.dateOfBirth = String(dateOfBirth).trim();
+    if (permanentAddress !== undefined) profileUpdates.permanentAddress = String(permanentAddress).trim();
+
+    const updatedProfile = await TeacherProfileModel.findOneAndUpdate(
+      { userId },
+      profileUpdates,
+      { new: true }
+    ).lean();
+
+    if (!updatedProfile) {
+      return res.status(404).json({ success: false, message: 'Teacher not found.' });
+    }
+
+    return res.json({ success: true, message: 'Teacher updated successfully.', profile: updatedProfile });
+  } catch (err: any) {
+    console.error('PATCH /admin/bulk-teachers/:userId error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to update teacher.' });
+  }
+});
+
+// PATCH /api/v1/admin/bulk-teachers/:userId/block - Block, Temporary Block, or Unblock a teacher
+router.patch('/bulk-teachers/:userId/block', authenticateJWT, requireRole(['ADMIN', 'HR']), async (req: Request, res: Response) => {
+  try {
+    const { userId } = req.params;
+    const action = String(req.body?.action || 'BLOCK').toUpperCase();
+    const reason = String(req.body?.reason || '').trim();
+
+    const isUnblock = action === 'UNBLOCK';
+    const isTemp = action === 'TEMP_BLOCK';
+
+    await UserModel.findOneAndUpdate(
+      { id: userId },
+      {
+        isBlocked: !isUnblock,
+        status: isUnblock ? 'ACTIVE' : isTemp ? 'SUSPENDED' : 'BLOCKED',
+        blockReason: isUnblock ? '' : reason || (isTemp ? 'Temporarily blocked by Admin' : 'Blocked by Admin'),
+      }
+    );
+
+    return res.json({
+      success: true,
+      message: isUnblock
+        ? 'Teacher unblocked successfully.'
+        : isTemp
+          ? 'Teacher temporarily blocked.'
+          : 'Teacher blocked permanently.',
+    });
+  } catch (err: any) {
+    console.error('PATCH /admin/bulk-teachers/:userId/block error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to update block status.' });
+  }
+});
+
+// DELETE /api/v1/admin/bulk-teachers/:userId - Delete a single imported teacher
+router.delete('/bulk-teachers/:userId', authenticateJWT, requireRole(['ADMIN', 'HR']), async (req: Request, res: Response) => {
+  try {
+    const { userId } = req.params;
+    await TeacherProfileModel.deleteMany({ userId });
+    await UserModel.deleteOne({ id: userId });
+    return res.json({ success: true, message: 'Teacher deleted successfully.' });
+  } catch (err: any) {
+    console.error('DELETE /admin/bulk-teachers/:userId error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to delete teacher.' });
+  }
+});
+
+// POST /api/v1/admin/bulk-teachers/bulk-delete - Bulk delete multiple imported teachers
+router.post('/bulk-teachers/bulk-delete', authenticateJWT, requireRole(['ADMIN', 'HR']), async (req: Request, res: Response) => {
+  try {
+    const userIds: string[] = Array.isArray(req.body?.userIds) ? req.body.userIds : [];
+    if (userIds.length === 0) {
+      return res.status(400).json({ success: false, message: 'No teachers selected.' });
+    }
+    await TeacherProfileModel.deleteMany({ userId: { $in: userIds } });
+    await UserModel.deleteMany({ id: { $in: userIds } });
+    return res.json({ success: true, message: `Deleted ${userIds.length} teacher(s) successfully.` });
+  } catch (err: any) {
+    console.error('POST /admin/bulk-teachers/bulk-delete error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to bulk delete teachers.' });
+  }
+});
+
 export default router;

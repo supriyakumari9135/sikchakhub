@@ -1152,4 +1152,38 @@ router.get('/otp/status', authenticateJWT, async (req: Request, res: Response) =
   }
 });
 
+// POST /api/v1/auth/set-initial-password
+// Used after first-time OTP verification for admin-imported institutes (default password Inst@123)
+router.post('/set-initial-password', authenticateJWT, async (req: Request, res: Response) => {
+  try {
+    const newPassword = String(req.body?.newPassword || '');
+    if (newPassword.length < 6) {
+      return res.status(400).json({ success: false, message: 'New password must be at least 6 characters long.' });
+    }
+
+    const userId = req.user!.id;
+    const passwordHash = bcryptjs.hashSync(newPassword, 10);
+
+    const updatedUser: any = await UserModel.findOneAndUpdate(
+      { id: userId },
+      { passwordHash, mustChangePassword: false },
+      { new: true }
+    ).lean();
+
+    if (!updatedUser) {
+      return res.status(404).json({ success: false, message: 'User account not found.' });
+    }
+
+    const { passwordHash: _ph, ...safeUser } = updatedUser;
+    return res.json({
+      success: true,
+      message: 'New password set successfully! Redirecting to your Job Poster dashboard.',
+      user: safeUser,
+    });
+  } catch (err: any) {
+    console.error('set-initial-password error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to set new password.' });
+  }
+});
+
 export default router;
