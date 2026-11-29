@@ -14,18 +14,20 @@ export default function TabLayout() {
       screenOptions={{
         tabBarActiveTintColor: '#ea580c',
         tabBarInactiveTintColor: '#64748b',
-        tabBarStyle: {
-          backgroundColor: '#ffffff',
-          borderTopColor: '#f1f5f9',
-          height: 62,
-          paddingBottom: 8,
-          paddingTop: 6,
-        },
+        tabBarStyle: isAuthenticated
+          ? {
+              backgroundColor: '#ffffff',
+              borderTopColor: '#f1f5f9',
+              height: 62,
+              paddingBottom: 8,
+              paddingTop: 6,
+            }
+          : { display: 'none' },
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '700',
         },
-        headerShown: true,
+        headerShown: isAuthenticated,
         headerStyle: {
           backgroundColor: '#ffffff',
         },

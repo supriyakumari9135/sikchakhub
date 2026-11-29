@@ -9,41 +9,26 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Image,
+  Linking,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../src/context/AuthContext';
+import { BrandLogo } from '../src/components/BrandLogo';
 
-const TEACHING_LEVELS = [
-  { label: 'PRT (1-5)', value: 'PRT' },
-  { label: 'TGT (6-10)', value: 'TGT' },
-  { label: 'PGT (11-12)', value: 'PGT' },
-  { label: 'JEE Faculty', value: 'COACHING_JEE' },
-  { label: 'NEET Faculty', value: 'COACHING_NEET' },
-  { label: 'JEE/NEET Faculty', value: 'COACHING_JEE_NEET' },
-];
+const WEBSITE_SIGNUP_URL = 'https://sikchakhub.in/signup?role=TEACHER';
 
 export default function JobSeekerLoginScreen() {
   const router = useRouter();
-  const { login, register, verifyEmailOtp, resendEmailOtp } = useAuth();
+  const { login, verifyEmailOtp, resendEmailOtp } = useAuth();
 
-  const [mode, setMode] = useState<'LOGIN' | 'REGISTER'>('LOGIN');
   const [step, setStep] = useState<'AUTH' | 'OTP'>('AUTH');
 
-  // Login / Common fields
+  // Login fields
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-
-  // Register-only fields (Job Seeker)
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [city, setCity] = useState('');
-  const [subject, setSubject] = useState('Physics');
-  const [teachingLevel, setTeachingLevel] = useState('PGT');
-  const [experienceYears, setExperienceYears] = useState('2');
 
   // OTP state
   const [otpCode, setOtpCode] = useState('');
@@ -78,42 +63,6 @@ export default function JobSeekerLoginScreen() {
     router.replace('/(tabs)');
   };
 
-  const handleRegister = async () => {
-    setError(null);
-    setNotice(null);
-
-    if (!fullName.trim() || !email.trim() || !phone.trim() || !city.trim() || password.length < 6) {
-      setError('Please fill all required fields (password min 6 characters).');
-      return;
-    }
-
-    setLoading(true);
-    const res = await register({
-      fullName,
-      email,
-      phone,
-      password,
-      city,
-      subject,
-      teachingLevel,
-      experienceYears: Number(experienceYears) || 0,
-    });
-    setLoading(false);
-
-    if (!res.success) {
-      setError(res.message || 'Registration failed.');
-      return;
-    }
-
-    if (res.needsVerification) {
-      setStep('OTP');
-      setNotice('Account created! Enter the 6-digit OTP sent to your email.');
-      return;
-    }
-
-    router.replace('/(tabs)');
-  };
-
   const handleVerifyOtp = async () => {
     setError(null);
     if (otpCode.trim().length < 4) {
@@ -142,6 +91,10 @@ export default function JobSeekerLoginScreen() {
     }
   };
 
+  const openWebsiteSignup = () => {
+    Linking.openURL(WEBSITE_SIGNUP_URL);
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
@@ -157,24 +110,26 @@ export default function JobSeekerLoginScreen() {
           <View style={styles.topBar}>
             <TouchableOpacity onPress={() => router.back()} style={styles.closeBtn}>
               <Ionicons name="arrow-back" size={20} color="#0f172a" />
-              <Text style={styles.closeText}>Explore Jobs</Text>
+              <Text style={styles.closeText}>Back to Jobs</Text>
             </TouchableOpacity>
             <View style={styles.roleBadge}>
               <Ionicons name="school" size={13} color="#ea580c" />
-              <Text style={styles.roleBadgeText}>Job Seeker Portal</Text>
+              <Text style={styles.roleBadgeText}>Job Seeker Login</Text>
             </View>
           </View>
 
           {/* Brand Header */}
           <View style={styles.brandHeader}>
-            <Image source={require('../assets/logo.jpeg')} style={styles.logo} />
-            <Text style={styles.brandTitle}>SikchaKhub.Ai</Text>
+            <BrandLogo size={58} />
+            <Text style={styles.brandTitle}>
+              SikchaKhub<Text style={{ color: '#ea580c' }}>.Ai</Text>
+            </Text>
             <Text style={styles.brandSubtitle}>
-              Use your same SikchaKhub website Job Seeker login to find & apply for teaching jobs
+              Sign in with your sikchakhub.in Job Seeker account to apply for teaching roles and track your status
             </Text>
           </View>
 
-          {/* Main Auth Card */}
+          {/* Main Auth Card (Login Only) */}
           <View style={styles.card}>
             {step === 'OTP' ? (
               <View style={styles.formGap}>
@@ -232,39 +187,9 @@ export default function JobSeekerLoginScreen() {
               </View>
             ) : (
               <>
-                {/* Login / Sign Up Switcher */}
-                <View style={styles.tabRow}>
-                  <TouchableOpacity
-                    style={[styles.tabBtn, mode === 'LOGIN' && styles.tabBtnActive]}
-                    onPress={() => {
-                      setMode('LOGIN');
-                      setError(null);
-                    }}
-                  >
-                    <Text style={[styles.tabText, mode === 'LOGIN' && styles.tabTextActive]}>
-                      Job Seeker Login
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.tabBtn, mode === 'REGISTER' && styles.tabBtnActive]}
-                    onPress={() => {
-                      setMode('REGISTER');
-                      setError(null);
-                    }}
-                  >
-                    <Text style={[styles.tabText, mode === 'REGISTER' && styles.tabTextActive]}>
-                      Create Account
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-
-                <Text style={styles.cardTitle}>
-                  {mode === 'LOGIN' ? 'Welcome Back, Educator' : 'Join as a Job Seeker'}
-                </Text>
+                <Text style={styles.cardTitle}>Welcome Back, Educator</Text>
                 <Text style={styles.cardSub}>
-                  {mode === 'LOGIN'
-                    ? 'Sign in with your website Job Seeker credentials.'
-                    : 'Create your educator profile to apply across India.'}
+                  Sign in with your website Job Seeker credentials.
                 </Text>
 
                 {error && (
@@ -272,22 +197,6 @@ export default function JobSeekerLoginScreen() {
                     <Ionicons name="alert-circle" size={16} color="#dc2626" />
                     <Text style={styles.errorText}>{error}</Text>
                   </View>
-                )}
-
-                {mode === 'REGISTER' && (
-                  <>
-                    <Text style={styles.label}>Full Name *</Text>
-                    <View style={styles.inputWrap}>
-                      <Ionicons name="person-outline" size={17} color="#64748b" />
-                      <TextInput
-                        style={styles.input}
-                        placeholder="e.g. Dr. Priya Sharma"
-                        placeholderTextColor="#94a3b8"
-                        value={fullName}
-                        onChangeText={setFullName}
-                      />
-                    </View>
-                  </>
                 )}
 
                 <Text style={styles.label}>Email Address *</Text>
@@ -303,83 +212,6 @@ export default function JobSeekerLoginScreen() {
                     onChangeText={setEmail}
                   />
                 </View>
-
-                {mode === 'REGISTER' && (
-                  <>
-                    <Text style={styles.label}>Mobile Number *</Text>
-                    <View style={styles.inputWrap}>
-                      <Ionicons name="call-outline" size={17} color="#64748b" />
-                      <TextInput
-                        style={styles.input}
-                        placeholder="10-digit mobile number"
-                        placeholderTextColor="#94a3b8"
-                        keyboardType="phone-pad"
-                        value={phone}
-                        onChangeText={setPhone}
-                      />
-                    </View>
-
-                    <View style={styles.rowTwo}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.label}>Current City *</Text>
-                        <View style={styles.inputWrap}>
-                          <Ionicons name="location-outline" size={16} color="#64748b" />
-                          <TextInput
-                            style={styles.input}
-                            placeholder="e.g. Kota"
-                            placeholderTextColor="#94a3b8"
-                            value={city}
-                            onChangeText={setCity}
-                          />
-                        </View>
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.label}>Exp (Years) *</Text>
-                        <View style={styles.inputWrap}>
-                          <Ionicons name="briefcase-outline" size={16} color="#64748b" />
-                          <TextInput
-                            style={styles.input}
-                            placeholder="e.g. 3"
-                            placeholderTextColor="#94a3b8"
-                            keyboardType="number-pad"
-                            value={experienceYears}
-                            onChangeText={setExperienceYears}
-                          />
-                        </View>
-                      </View>
-                    </View>
-
-                    <Text style={styles.label}>Primary Teaching Subject *</Text>
-                    <View style={styles.inputWrap}>
-                      <Ionicons name="book-outline" size={17} color="#64748b" />
-                      <TextInput
-                        style={styles.input}
-                        placeholder="e.g. Physics, Zoology, Mathematics"
-                        placeholderTextColor="#94a3b8"
-                        value={subject}
-                        onChangeText={setSubject}
-                      />
-                    </View>
-
-                    <Text style={styles.label}>Teaching Level *</Text>
-                    <View style={styles.chipGrid}>
-                      {TEACHING_LEVELS.map((lvl) => {
-                        const active = teachingLevel === lvl.value;
-                        return (
-                          <TouchableOpacity
-                            key={lvl.value}
-                            onPress={() => setTeachingLevel(lvl.value)}
-                            style={[styles.levelChip, active && styles.levelChipActive]}
-                          >
-                            <Text style={[styles.levelChipText, active && styles.levelChipTextActive]}>
-                              {lvl.label}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                  </>
-                )}
 
                 <Text style={styles.label}>Password *</Text>
                 <View style={styles.inputWrap}>
@@ -403,25 +235,34 @@ export default function JobSeekerLoginScreen() {
 
                 <TouchableOpacity
                   style={styles.primaryBtn}
-                  onPress={mode === 'LOGIN' ? handleLogin : handleRegister}
+                  onPress={handleLogin}
                   disabled={loading}
                 >
                   {loading ? (
                     <ActivityIndicator color="#fff" />
                   ) : (
                     <>
-                      <Text style={styles.primaryBtnText}>
-                        {mode === 'LOGIN' ? 'Login as Job Seeker' : 'Sign Up as Job Seeker'}
-                      </Text>
+                      <Text style={styles.primaryBtnText}>Login as Job Seeker</Text>
                       <Ionicons name="arrow-forward" size={17} color="#fff" />
                     </>
                   )}
                 </TouchableOpacity>
 
+                {/* Redirect to sikchakhub.in to create a new Job Seeker account */}
+                <View style={styles.signupRedirectBox}>
+                  <Text style={styles.signupPromptText}>New to SikchaKhub?</Text>
+                  <TouchableOpacity style={styles.websiteBtn} onPress={openWebsiteSignup}>
+                    <Ionicons name="open-outline" size={15} color="#ea580c" />
+                    <Text style={styles.websiteBtnText}>
+                      Create Job Seeker Account on sikchakhub.in
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
                 <View style={styles.securityNote}>
                   <Ionicons name="shield-checkmark" size={14} color="#059669" />
                   <Text style={styles.securityText}>
-                    Job Seeker Only App • Synced with SikchaKhub.Ai Web Account
+                    Job Seeker Only App • Synced with sikchakhub.in
                   </Text>
                 </View>
               </>
@@ -456,21 +297,19 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   roleBadgeText: { fontSize: 11, fontWeight: '700', color: '#ea580c' },
-  brandHeader: { alignItems: 'center', marginBottom: 18 },
-  logo: { width: 58, height: 58, borderRadius: 16, marginBottom: 8 },
-  brandTitle: { fontSize: 22, fontWeight: '900', color: '#0f172a' },
+  brandHeader: { alignItems: 'center', marginBottom: 18, gap: 6 },
+  brandTitle: { fontSize: 22, fontWeight: '900', color: '#0f172a', marginTop: 4 },
   brandSubtitle: {
     fontSize: 12,
     color: '#64748b',
     textAlign: 'center',
-    marginTop: 4,
     paddingHorizontal: 14,
     lineHeight: 17,
   },
   card: {
     backgroundColor: '#ffffff',
     borderRadius: 22,
-    padding: 18,
+    padding: 20,
     borderWidth: 1,
     borderColor: '#f1f5f9',
     shadowColor: '#0f172a',
@@ -479,24 +318,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 3,
   },
-  tabRow: {
-    flexDirection: 'row',
-    backgroundColor: '#f1f5f9',
-    borderRadius: 14,
-    padding: 4,
-    marginBottom: 16,
-  },
-  tabBtn: { flex: 1, paddingVertical: 9, borderRadius: 11, alignItems: 'center' },
-  tabBtnActive: {
-    backgroundColor: '#ea580c',
-    shadowColor: '#ea580c',
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  tabText: { fontSize: 12, fontWeight: '700', color: '#64748b' },
-  tabTextActive: { color: '#ffffff' },
-  cardTitle: { fontSize: 18, fontWeight: '800', color: '#0f172a' },
+  cardTitle: { fontSize: 19, fontWeight: '800', color: '#0f172a' },
   cardSub: { fontSize: 12, color: '#64748b', marginTop: 2, marginBottom: 14 },
   label: { fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 6, marginTop: 8 },
   inputWrap: {
@@ -511,19 +333,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   input: { flex: 1, fontSize: 13, color: '#0f172a' },
-  rowTwo: { flexDirection: 'row', gap: 10 },
-  chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2, marginBottom: 4 },
-  levelChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
-    backgroundColor: '#f8fafc',
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-  },
-  levelChipActive: { backgroundColor: '#FFF3E8', borderColor: '#ea580c' },
-  levelChipText: { fontSize: 11, fontWeight: '600', color: '#475569' },
-  levelChipTextActive: { color: '#ea580c', fontWeight: '700' },
   primaryBtn: {
     marginTop: 18,
     backgroundColor: '#ea580c',
@@ -539,6 +348,29 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   primaryBtnText: { color: '#ffffff', fontSize: 14, fontWeight: '800' },
+  signupRedirectBox: {
+    marginTop: 18,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#f1f5f9',
+    alignItems: 'center',
+    gap: 8,
+  },
+  signupPromptText: { fontSize: 12, color: '#64748b', fontWeight: '600' },
+  websiteBtn: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#FFF3E8',
+    borderWidth: 1,
+    borderColor: '#fed7aa',
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+  },
+  websiteBtnText: { fontSize: 12, fontWeight: '800', color: '#ea580c' },
   errorBox: {
     flexDirection: 'row',
     alignItems: 'center',

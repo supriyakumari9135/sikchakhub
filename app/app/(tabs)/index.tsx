@@ -17,6 +17,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { fetchFromApi, resolveAssetUrl } from '../../src/api/client';
 import { useAuth } from '../../src/context/AuthContext';
+import { BrandLogo } from '../../src/components/BrandLogo';
 import { JobVacancy } from '../../src/types';
 
 const LEVEL_FILTERS = [
@@ -147,6 +148,20 @@ export default function JobsScreen() {
 
   return (
     <View style={styles.container}>
+      {/* Guest Top Bar (shown only when not logged in, since navbar/footer are hidden) */}
+      {!isAuthenticated && (
+        <View style={styles.guestTopBar}>
+          <BrandLogo size={32} showText />
+          <TouchableOpacity
+            style={styles.guestLoginBtn}
+            onPress={() => router.push('/login')}
+          >
+            <Ionicons name="log-in-outline" size={15} color="#fff" />
+            <Text style={styles.guestLoginBtnText}>Job Seeker Login</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
       {/* Search & Filter Header */}
       <View style={styles.searchHeader}>
         <View style={styles.searchBox}>
@@ -485,6 +500,27 @@ export default function JobsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FFFDF9' },
+  guestTopBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#ffffff',
+    paddingHorizontal: 14,
+    paddingTop: 48,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f1f5f9',
+  },
+  guestLoginBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#ea580c',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+  },
+  guestLoginBtnText: { color: '#ffffff', fontSize: 12, fontWeight: '800' },
   searchHeader: {
     backgroundColor: '#ffffff',
     paddingTop: 12,
