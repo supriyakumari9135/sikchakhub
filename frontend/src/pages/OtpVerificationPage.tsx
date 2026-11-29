@@ -702,10 +702,10 @@ export const OtpVerificationPage: React.FC = () => {
   const displayPhone = status?.phone || (user?.phone ? `+91 ${user.phone.slice(0, 2)}******${user.phone.slice(-4)}` : "+91 ******4757");
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#eef4fe] via-[#f7faff] to-[#edf4fe] relative overflow-hidden py-10 px-4 sm:px-6 lg:px-8 font-sans selection:bg-indigo-500 selection:text-white">
+    <div className="min-h-screen bg-gradient-to-br from-[#FFFDF9] via-[#FFF6EB] to-[#FFF0DD] relative overflow-hidden py-10 px-4 sm:px-6 lg:px-8 font-sans selection:bg-orange-500 selection:text-white">
       {/* Fluid Ambient SVG Waves in exact positions from design */}
       <svg
-        className="absolute top-0 left-0 w-[380px] sm:w-[520px] h-[700px] pointer-events-none opacity-40 z-0"
+        className="absolute top-0 left-0 w-[380px] sm:w-[520px] h-[700px] pointer-events-none opacity-45 z-0"
         viewBox="0 0 600 800"
         fill="none"
       >
@@ -715,14 +715,14 @@ export const OtpVerificationPage: React.FC = () => {
         />
         <defs>
           <linearGradient id="ambientWaveLeft" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#bfdbfe" stopOpacity="0.8" />
-            <stop offset="100%" stopColor="#e0e7ff" stopOpacity="0" />
+            <stop offset="0%" stopColor="#fed7aa" stopOpacity="0.8" />
+            <stop offset="100%" stopColor="#fef3c7" stopOpacity="0" />
           </linearGradient>
         </defs>
       </svg>
 
       <svg
-        className="absolute top-0 right-0 w-[380px] sm:w-[520px] h-[700px] pointer-events-none opacity-40 z-0"
+        className="absolute top-0 right-0 w-[380px] sm:w-[520px] h-[700px] pointer-events-none opacity-45 z-0"
         viewBox="0 0 600 800"
         fill="none"
       >
@@ -732,8 +732,8 @@ export const OtpVerificationPage: React.FC = () => {
         />
         <defs>
           <linearGradient id="ambientWaveRight" x1="100%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#bfdbfe" stopOpacity="0.8" />
-            <stop offset="100%" stopColor="#e0e7ff" stopOpacity="0" />
+            <stop offset="0%" stopColor="#fed7aa" stopOpacity="0.8" />
+            <stop offset="100%" stopColor="#fef3c7" stopOpacity="0" />
           </linearGradient>
         </defs>
       </svg>
@@ -759,13 +759,13 @@ export const OtpVerificationPage: React.FC = () => {
           <div className="flex flex-col items-center justify-center">
             {/* Logo Icon matching open book with graduation cap */}
             <div className="relative mb-2">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-purple-600 flex items-center justify-center shadow-md shadow-indigo-500/25 text-white">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-orange-500 via-orange-600 to-amber-500 flex items-center justify-center shadow-lg shadow-orange-500/25 text-white">
                 <BookOpen className="w-7 h-7" />
-                <GraduationCap className="w-6 h-6 absolute -top-2 right-0 text-amber-300 drop-shadow" />
+                <GraduationCap className="w-6 h-6 absolute -top-2 right-0 text-amber-200 drop-shadow" />
               </div>
             </div>
 
-            <h2 className="text-2xl sm:text-[28px] font-black text-slate-900 tracking-tight leading-none">
+            <h2 className="text-2xl sm:text-[28px] font-black text-slate-900 tracking-tight leading-none font-serif">
               SikchaKhub
             </h2>
             <p className="text-xs sm:text-[13px] text-slate-500 font-medium mt-1">
@@ -775,16 +775,16 @@ export const OtpVerificationPage: React.FC = () => {
 
           {/* Dual-Factor Security Verification Pill Badge */}
           <div className="pt-2">
-            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-blue-200/90 text-[11px] sm:text-xs text-blue-800 font-bold shadow-xs">
-              <ShieldCheck className="w-4 h-4 text-blue-600" />
+            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-orange-200/90 text-[11px] sm:text-xs text-orange-700 font-bold shadow-xs">
+              <ShieldCheck className="w-4 h-4 text-orange-500" />
               Dual-Factor Security Verification
             </span>
           </div>
 
           {/* Big Editorial Headline matching image */}
-          <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight pt-2">
+          <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight pt-2 font-serif">
             Verify Your{" "}
-            <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 bg-clip-text text-transparent">
               Email & Mobile Number
             </span>
           </h1>
@@ -795,10 +795,10 @@ export const OtpVerificationPage: React.FC = () => {
         </div>
 
         {/* Verification Progress Strip matching screenshot */}
-        <div className="max-w-4xl mx-auto mb-8 bg-white/60 p-3 sm:p-4 rounded-2xl border border-slate-200/60 shadow-2xs">
+        <div className="max-w-4xl mx-auto mb-8 bg-white/85 backdrop-blur-md p-3.5 sm:p-4 rounded-2xl border border-orange-100 shadow-sm">
           <div className="flex justify-between items-center text-xs font-bold text-slate-800 mb-2 px-1">
             <span>Verification Progress</span>
-            <span className={verifiedCount === 2 ? "text-emerald-600 font-bold" : "text-blue-600 font-bold"}>
+            <span className={verifiedCount === 2 ? "text-emerald-600 font-bold" : "text-orange-600 font-bold"}>
               {verifiedCount} of 2 Complete ({progressPercent}%)
             </span>
           </div>
@@ -807,7 +807,7 @@ export const OtpVerificationPage: React.FC = () => {
               className={`h-full rounded-full transition-all duration-700 ease-out ${
                 verifiedCount === 2
                   ? "bg-emerald-500"
-                  : "bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600"
+                  : "bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600"
               }`}
               style={{ width: `${progressPercent}%` }}
             />

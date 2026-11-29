@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { 
@@ -57,6 +57,9 @@ export const JobsPage: React.FC = () => {
   const [selectedBoard, setSelectedBoard] = useState(searchParams.get('board') || '');
   const [minSalary, setMinSalary] = useState(searchParams.get('minSalary') || '');
   const [sortBy, setSortBy] = useState('relevance');
+  const [visibleCount, setVisibleCount] = useState(8);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  const rightScrollRef = useRef<HTMLElement | null>(null);
 
   // Filter sidebar accordions & internal search
   const [subjectSearch, setSubjectSearch] = useState('');
@@ -182,6 +185,35 @@ export const JobsPage: React.FC = () => {
   );
   const visibleSubjects = showMoreSubjects ? filteredSubjects : filteredSubjects.slice(0, 5);
 
+  // Reset lazy-loaded batch count whenever filters or sort change
+  useEffect(() => {
+    setVisibleCount(8);
+    if (rightScrollRef.current) {
+      rightScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [keyword, selectedCity, selectedSubject, selectedLevel, selectedBoard, minSalary, sortBy]);
+
+  // IntersectionObserver for lazy loading more jobs as user scrolls the right half
+  useEffect(() => {
+    const target = loadMoreRef.current;
+    if (!target) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((prev) => prev + 8);
+        }
+      },
+      {
+        root: typeof window !== 'undefined' && window.innerWidth >= 1024 ? rightScrollRef.current : null,
+        rootMargin: '200px',
+      }
+    );
+
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [visibleCount, keyword, selectedCity, selectedSubject, selectedLevel, selectedBoard, minSalary, sortBy]);
+
   const TEACHING_LEVELS = [
     { value: 'COACHING_JEE', label: 'IIT-JEE Faculty', count: 8 },
     { value: 'COACHING_NEET', label: 'NEET Medical Faculty', count: 6 },
@@ -210,7 +242,7 @@ export const JobsPage: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#f8fbff] text-slate-800">
+    <div className="min-h-screen lg:h-[calc(100vh-68px)] lg:overflow-hidden lg:flex lg:flex-col bg-[#f8fbff] text-slate-800">
       {/* Toast Alert */}
       {toastNotice && (
         <div className="fixed top-24 right-6 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-2xl shadow-xl border border-slate-700 animate-in fade-in duration-200 flex items-center gap-2">
@@ -454,15 +486,15 @@ export const JobsPage: React.FC = () => {
       </div>
 
       {/* ========================================================================= */}
-      {/* 3. MAIN 2-COLUMN DISCOVERY LAYOUT (Filters + Job Cards)                   */}
+      {/* 3. MAIN 2-COLUMN DISCOVERY LAYOUT (Sticky Filters + Scrollable Right Half) */}
       {/* ========================================================================= */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-16 lg:pb-4 lg:flex-1 lg:min-h-0">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start lg:h-full">
           
           {/* ======================================================================= */}
-          {/* LEFT COLUMN: FILTER VACANCIES SIDEBAR                                  */}
+          {/* LEFT COLUMN: STICKY FILTER VACANCIES SIDEBAR                           */}
           {/* ======================================================================= */}
-          <aside className={`lg:col-span-4 xl:col-span-3 bg-white rounded-3xl p-5 border border-slate-100 shadow-sm space-y-6 ${
+          <aside className={`lg:col-span-4 xl:col-span-3 bg-white rounded-3xl p-5 border border-slate-100 shadow-sm space-y-6 lg:max-h-full lg:overflow-y-auto no-scrollbar ${
             mobileFilterOpen ? 'block' : 'hidden lg:block'
           }`}>
             
@@ -679,13 +711,40 @@ export const JobsPage: React.FC = () => {
           </aside>
 
           {/* ======================================================================= */}
-          {/* RIGHT COLUMN: JOB VACANCY CARDS LIST                                   */}
+          {/* RIGHT COLUMN: SCROLLABLE JOB VACANCY CARDS LIST (LAZY LOADED)          */}
           {/* ======================================================================= */}
-          <main className="lg:col-span-8 xl:col-span-9 space-y-5">
+          <main ref={rightScrollRef} className="lg:col-span-8 xl:col-span-9 space-y-5 lg:h-full lg:overflow-y-auto lg:pr-2 lg:pb-8">
             {isLoading && allJobs.length === 0 ? (
-              <div className="bg-white rounded-3xl p-12 text-center text-slate-400 space-y-2 border border-slate-100 shadow-sm">
-                <div className="w-7 h-7 border-2 border-sky-600 border-t-transparent rounded-full animate-spin mx-auto" />
-                <p className="text-xs font-semibold">Scanning verified teaching opportunities...</p>
+              <div className="space-y-4">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4 animate-pulse">
+                    <div className="flex items-center gap-2">
+                      <div className="w-32 h-5 bg-sky-100 rounded-full" />
+                      <div className="w-16 h-5 bg-orange-100 rounded-full" />
+                    </div>
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-center gap-3.5">
+                        <div className="w-12 h-12 rounded-2xl bg-slate-200 shrink-0" />
+                        <div className="space-y-2">
+                          <div className="w-56 h-5 bg-slate-200 rounded-full" />
+                          <div className="w-40 h-3.5 bg-slate-100 rounded-full" />
+                        </div>
+                      </div>
+                      <div className="w-28 h-8 bg-emerald-50 rounded-xl" />
+                    </div>
+                    <div className="space-y-2">
+                      <div className="w-full h-3.5 bg-slate-100 rounded-full" />
+                      <div className="w-4/5 h-3.5 bg-slate-100 rounded-full" />
+                    </div>
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                      <div className="flex gap-2">
+                        <div className="w-20 h-6 bg-slate-100 rounded-lg" />
+                        <div className="w-20 h-6 bg-slate-100 rounded-lg" />
+                      </div>
+                      <div className="w-28 h-9 bg-orange-100 rounded-full" />
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : allJobs.length === 0 ? (
               <div className="bg-white rounded-3xl p-12 text-center space-y-3 border border-slate-100 shadow-sm">
@@ -703,7 +762,8 @@ export const JobsPage: React.FC = () => {
                 </button>
               </div>
             ) : (
-              allJobs.map((job, idx) => {
+              <>
+              {allJobs.slice(0, visibleCount).map((job, idx) => {
                 const isSaved = savedJobIds.includes(job.id);
 
                 // Alternate palette to match Card 1 (purple/orange), Card 2 (cyan), Card 3 (emerald) from mockup

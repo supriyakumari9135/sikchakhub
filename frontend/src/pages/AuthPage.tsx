@@ -695,36 +695,22 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   };
 
   return (
-    <div className="min-h-[calc(100vh-140px)] bg-gradient-to-br from-[#eef4fe] via-[#f7faff] to-[#edf4fe] relative overflow-hidden py-10 px-4 sm:px-6 lg:px-8 flex items-center justify-center selection:bg-indigo-500 selection:text-white">
+    <div className="min-h-[calc(100vh-140px)] bg-gradient-to-br from-[#FFFDF9] via-[#FFF6EB] to-[#FFF0DD] relative overflow-hidden py-8 sm:py-12 px-4 sm:px-6 lg:px-8 flex items-center justify-center selection:bg-orange-500 selection:text-white">
       {/* Dynamic Ambient Background Glows */}
-      <div className="absolute top-10 left-10 w-96 h-96 bg-gradient-to-tr from-blue-400/25 to-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-10 right-10 w-96 h-96 bg-gradient-to-bl from-purple-400/25 to-pink-500/15 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute top-1/2 left-1/3 -translate-y-1/2 w-80 h-80 bg-gradient-to-br from-emerald-400/15 to-teal-400/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -top-24 -left-24 w-[460px] h-[460px] bg-gradient-to-tr from-orange-300/30 via-amber-200/25 to-transparent rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-24 -right-24 w-[480px] h-[480px] bg-gradient-to-bl from-orange-300/25 via-rose-200/20 to-transparent rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-1/2 left-1/3 -translate-y-1/2 w-80 h-80 bg-gradient-to-br from-amber-200/20 to-orange-100/20 rounded-full blur-3xl pointer-events-none" />
 
-      {/* Main Container Card with Subtle Gradient Ring */}
+      {/* Main Layout Container */}
       <div
-        className={`w-full ${selectedPortal === "TEACHER" && mode === "REGISTER" ? "max-w-6xl" : "max-w-5xl"} p-[2px] rounded-3xl bg-gradient-to-br from-indigo-500/25 via-sky-400/30 to-purple-500/25 shadow-2xl shadow-indigo-500/10 relative z-10`}
+        className={`w-full ${selectedPortal === "TEACHER" && mode === "REGISTER" ? "max-w-7xl" : "max-w-6xl"} relative z-10`}
       >
-        <div className="bg-white/95 backdrop-blur-xl rounded-[22px] overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[640px]">
-          {/* Left Hero Sidebar (Brand Value & Trust) - Visible on lg screens */}
-          <div
-            className={`hidden lg:flex lg:col-span-5 p-8 flex-col justify-between relative overflow-hidden transition-all duration-500 text-white ${
-              selectedPortal === "TEACHER"
-                ? "bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700"
-                : selectedPortal === "EMPLOYER"
-                  ? "bg-gradient-to-br from-emerald-600 via-teal-700 to-cyan-900"
-                  : selectedPortal === "HR"
-                    ? "bg-gradient-to-br from-amber-600 via-orange-600 to-rose-700"
-                    : "bg-gradient-to-br from-purple-700 via-fuchsia-800 to-indigo-950"
-            }`}
-          >
-            {/* Subtle Glowing Spheres inside Sidebar */}
-            <div className="absolute -top-20 -left-20 w-64 h-64 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-            <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-white/15 rounded-full blur-2xl pointer-events-none" />
-
-            <div className="space-y-6 relative z-10">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white/15 backdrop-blur-md border border-white/20 text-white shadow-xs">
-                <Sparkles className="w-3.5 h-3.5 text-amber-300 drop-shadow" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          {/* Left Hero Column (Warm Editorial Brand Value & Trust) - Visible on lg screens */}
+          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between space-y-6 py-2">
+            <div className="space-y-5">
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold bg-[#FFF3E8] border border-orange-200/90 text-orange-700 shadow-2xs">
+                <GraduationCap className="w-4 h-4 text-orange-500" />
                 <span>
                   {selectedPortal === "TEACHER"
                     ? "Next-Gen Educator Platform"
@@ -737,190 +723,239 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               </div>
 
               <div>
-                <h2 className="text-2xl sm:text-[28px] font-black tracking-tight leading-tight drop-shadow-xs">
-                  {selectedPortal === "TEACHER"
-                    ? "Connect With Top Schools & Institutes Across India"
-                    : selectedPortal === "EMPLOYER"
-                      ? "Hire Verified Teachers & Coaching Faculty Fast"
-                      : selectedPortal === "HR"
-                        ? "Precision Multi-Criteria Educator Screening"
-                        : "Super Admin Governance & Audit Desk"}
+                <h2 className="text-3xl xl:text-[2.5rem] font-black tracking-tight leading-[1.14] text-slate-900 font-serif">
+                  {selectedPortal === "TEACHER" ? (
+                    <>
+                      Connect With Top{" "}
+                      <span className="relative inline-block bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 bg-clip-text text-transparent">
+                        Schools & Institutes
+                        <svg className="absolute -bottom-1.5 left-0 w-full h-2.5 text-orange-500/80" viewBox="0 0 300 12" fill="none">
+                          <path d="M2 9C70 2 230 2 298 9" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+                        </svg>
+                      </span>{" "}
+                      Across India
+                    </>
+                  ) : selectedPortal === "EMPLOYER" ? (
+                    <>
+                      Hire Verified{" "}
+                      <span className="bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
+                        Teachers & Faculty
+                      </span>{" "}
+                      Fast
+                    </>
+                  ) : selectedPortal === "HR" ? (
+                    "Precision Multi-Criteria Educator Screening"
+                  ) : (
+                    "Super Admin Governance & Audit Desk"
+                  )}
                 </h2>
-                <p className="text-xs text-white/80 mt-2.5 leading-relaxed">
+                <p className="text-xs sm:text-sm text-slate-600 mt-3 leading-relaxed">
                   {selectedPortal === "TEACHER"
-                    ? "Zero agency mediation fees. Directly apply to verified CBSE, ICSE, and IIT-JEE/NEET institutions with instant ATS resume matching."
+                    ? "Find and apply for verified teaching jobs, get real-time updates, and grow your career in the education sector with zero agency fees."
                     : selectedPortal === "EMPLOYER"
-                      ? "Publish teaching openings in seconds. Automatically rank candidate CVs by syllabus match, view verified credentials, and schedule virtual demo classes."
+                      ? "Publish teaching openings in seconds. Automatically rank candidate CVs by syllabus match, view verified credentials, and schedule demo classes."
                       : selectedPortal === "HR"
                         ? "Dedicated recruitment desk to screen educators across 12 dimensions, create customized candidate groups, and export applicant dossiers."
                         : "Centralized governance console for institutional approvals, job moderation, platform telemetry, and verification enforcement."}
                 </p>
               </div>
 
-              {/* Dynamic Feature Cards tailored to selected portal */}
-              <div className="space-y-3 pt-2">
+              {/* Crisp Elevated Feature Cards */}
+              <div className="space-y-3 pt-1">
                 {selectedPortal === "TEACHER" ? (
                   <>
-                    <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-xs">
-                      <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-                        <GraduationCap className="w-5 h-5 text-cyan-300" />
+                    <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white/95 backdrop-blur-md border border-orange-100/80 shadow-sm hover:shadow-md transition-shadow">
+                      <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-100 flex items-center justify-center shrink-0">
+                        <Building2 className="w-5 h-5 text-purple-600" />
                       </div>
                       <div>
-                        <h4 className="text-xs font-bold text-white">
-                          Direct School Applications
+                        <h4 className="text-xs font-extrabold text-slate-900">
+                          Verified Institutions
                         </h4>
-                        <p className="text-[11px] text-white/75 mt-0.5">
-                          Direct recruiter access with no agents or commission
-                          fees ever charged.
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          Only trusted CBSE, ICSE & IIT-JEE/NEET schools & colleges
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-xs">
-                      <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-                        <Sparkles className="w-5 h-5 text-amber-300" />
+                    <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white/95 backdrop-blur-md border border-orange-100/80 shadow-sm hover:shadow-md transition-shadow">
+                      <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center shrink-0">
+                        <Briefcase className="w-5 h-5 text-emerald-600" />
                       </div>
                       <div>
-                        <h4 className="text-xs font-bold text-white">
-                          AI-Powered ATS Match
+                        <h4 className="text-xs font-extrabold text-slate-900">
+                          Direct Job Applications
                         </h4>
-                        <p className="text-[11px] text-white/75 mt-0.5">
-                          Automated resume match percentage highlighting
-                          syllabus strengths and qualifications.
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          Apply easily with your profile, resume & instant ATS match
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white/95 backdrop-blur-md border border-orange-100/80 shadow-sm hover:shadow-md transition-shadow">
+                      <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center shrink-0">
+                        <Sparkles className="w-5 h-5 text-sky-600" />
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-extrabold text-slate-900">
+                          Fast & Transparent Hiring
+                        </h4>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          Get quicker interview calls and real-time status updates
                         </p>
                       </div>
                     </div>
                   </>
                 ) : selectedPortal === "EMPLOYER" ? (
                   <>
-                    <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-xs">
-                      <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-                        <Building2 className="w-5 h-5 text-emerald-300" />
+                    <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white/95 border border-emerald-100 shadow-sm">
+                      <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
+                        <Building2 className="w-5 h-5 text-emerald-600" />
                       </div>
                       <div>
-                        <h4 className="text-xs font-bold text-white">
+                        <h4 className="text-xs font-extrabold text-slate-900">
                           Institutional Recruiter Suite
                         </h4>
-                        <p className="text-[11px] text-white/75 mt-0.5">
-                          Screen candidate CVs with 1-click downloads, view ATS
-                          matches, and coordinate interview demos.
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          Screen candidate CVs with 1-click downloads, ATS matches & demo scheduling.
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-xs">
-                      <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-                        <ShieldCheck className="w-5 h-5 text-cyan-300" />
+                    <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white/95 border border-emerald-100 shadow-sm">
+                      <div className="w-10 h-10 rounded-xl bg-sky-50 flex items-center justify-center shrink-0">
+                        <ShieldCheck className="w-5 h-5 text-sky-600" />
                       </div>
                       <div>
-                        <h4 className="text-xs font-bold text-white">
+                        <h4 className="text-xs font-extrabold text-slate-900">
                           Verified School Network
                         </h4>
-                        <p className="text-[11px] text-white/75 mt-0.5">
-                          Government UDISE+ and board affiliation verification
-                          ensures trusted recruitment.
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          UDISE+ & board affiliation verification ensures trusted recruitment.
                         </p>
                       </div>
                     </div>
                   </>
                 ) : selectedPortal === "HR" ? (
                   <>
-                    <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-xs">
-                      <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-                        <UserCheck className="w-5 h-5 text-amber-300" />
+                    <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white/95 border border-amber-100 shadow-sm">
+                      <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center shrink-0">
+                        <UserCheck className="w-5 h-5 text-amber-600" />
                       </div>
                       <div>
-                        <h4 className="text-xs font-bold text-white">
+                        <h4 className="text-xs font-extrabold text-slate-900">
                           Multi-Dimensional Screening
                         </h4>
-                        <p className="text-[11px] text-white/75 mt-0.5">
-                          Filter educator profiles across 12 dimensions
-                          including teaching levels and board experience.
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-xs">
-                      <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-                        <Briefcase className="w-5 h-5 text-orange-300" />
-                      </div>
-                      <div>
-                        <h4 className="text-xs font-bold text-white">
-                          Candidate Shortlist Groups
-                        </h4>
-                        <p className="text-[11px] text-white/75 mt-0.5">
-                          Curate tailored candidate clusters for client
-                          institutions and export ready candidate dossiers.
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          Filter educator profiles across teaching levels and board experience.
                         </p>
                       </div>
                     </div>
                   </>
                 ) : (
-                  <>
-                    <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-xs">
-                      <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-                        <ShieldAlert className="w-5 h-5 text-fuchsia-300" />
-                      </div>
-                      <div>
-                        <h4 className="text-xs font-bold text-white">
-                          Super Admin Governance
-                        </h4>
-                        <p className="text-[11px] text-white/75 mt-0.5">
-                          Full ecosystem governance for institution
-                          verification, fraud monitoring, and audit trails.
-                        </p>
-                      </div>
+                  <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white/95 border border-purple-100 shadow-sm">
+                    <div className="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center shrink-0">
+                      <ShieldAlert className="w-5 h-5 text-purple-600" />
                     </div>
-                  </>
+                    <div>
+                      <h4 className="text-xs font-extrabold text-slate-900">
+                        Super Admin Governance
+                      </h4>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Full ecosystem governance for institution verification and audit trails.
+                      </p>
+                    </div>
+                  </div>
                 )}
               </div>
             </div>
 
-            {/* Bottom Key Stats */}
-            <div className="pt-6 border-t border-white/15 grid grid-cols-3 gap-2 text-center relative z-10">
-              <div className="p-2.5 rounded-xl bg-white/10 backdrop-blur-sm">
-                <p className="text-lg font-black font-mono">5,500+</p>
-                <p className="text-[10px] text-white/75">Institutions</p>
-              </div>
-              <div className="p-2.5 rounded-xl bg-white/10 backdrop-blur-sm">
-                <p className="text-lg font-black font-mono text-cyan-300">
-                  1.8M+
-                </p>
-                <p className="text-[10px] text-white/75">Teachers</p>
-              </div>
-              <div className="p-2.5 rounded-xl bg-white/10 backdrop-blur-sm">
-                <p className="text-lg font-black font-mono text-emerald-300">
-                  0%
-                </p>
-                <p className="text-[10px] text-white/75">Commission</p>
+            {/* Desk Illustration + Compact Stats Strip */}
+            <div className="flex items-center justify-between gap-4 pt-2">
+              <img
+                src="/images/auth-desk-scene.png"
+                alt="SikchaKhub Educator Desk"
+                className="w-36 h-auto object-contain drop-shadow-md rounded-2xl"
+              />
+              <div className="flex-1 grid grid-cols-3 gap-2 text-center">
+                <div className="p-2.5 rounded-2xl bg-white/90 border border-orange-100 shadow-2xs">
+                  <p className="text-sm font-black text-slate-900">5,500+</p>
+                  <p className="text-[10px] text-slate-500 font-medium">Institutes</p>
+                </div>
+                <div className="p-2.5 rounded-2xl bg-white/90 border border-orange-100 shadow-2xs">
+                  <p className="text-sm font-black text-orange-600">1.8M+</p>
+                  <p className="text-[10px] text-slate-500 font-medium">Teachers</p>
+                </div>
+                <div className="p-2.5 rounded-2xl bg-white/90 border border-orange-100 shadow-2xs">
+                  <p className="text-sm font-black text-emerald-600">0%</p>
+                  <p className="text-[10px] text-slate-500 font-medium">Fees</p>
+                </div>
               </div>
             </div>
           </div>
 
           {/* Right Main Authentication Card */}
           <div
-            className={`lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between bg-white ${selectedPortal === "TEACHER" && mode === "REGISTER" ? "max-h-[85vh] overflow-y-auto" : ""}`}
+            className={`lg:col-span-7 bg-white/95 backdrop-blur-xl rounded-3xl border border-orange-100/90 shadow-2xl shadow-orange-500/10 p-6 sm:p-8 lg:p-10 flex flex-col justify-between ${selectedPortal === "TEACHER" && mode === "REGISTER" ? "max-h-[88vh] overflow-y-auto" : ""}`}
           >
             <div>
+              {/* 1. MODE TOGGLE FIRST (Matching Modern Login/Sign Up Pill Design) */}
+              {selectedPortal !== "ADMIN" && selectedPortal !== "HR" && (
+                <div className="p-1.5 rounded-2xl bg-slate-100/90 border border-slate-200/80 flex gap-1.5 mb-6">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("LOGIN");
+                      setError(null);
+                    }}
+                    className={`flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-black transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 ${
+                      mode === "LOGIN"
+                        ? "bg-gradient-to-r from-orange-500 via-orange-500 to-amber-500 text-white shadow-md shadow-orange-500/25"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <User className="w-4 h-4" />
+                    <span>Login</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("REGISTER");
+                      setError(null);
+                    }}
+                    className={`flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-black transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 ${
+                      mode === "REGISTER"
+                        ? "bg-gradient-to-r from-orange-500 via-orange-500 to-amber-500 text-white shadow-md shadow-orange-500/25"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    <span>Sign Up</span>
+                  </button>
+                </div>
+              )}
+
               {/* Header Branding */}
-              <div className="mb-6 flex items-center justify-between">
+              <div className="mb-5 text-center sm:text-left flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div>
-                  <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-                    <span>Welcome to</span>
-                    <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                  <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight font-serif">
+                    {mode === "LOGIN" ? "Welcome Back to " : "Create Your "}
+                    <span className="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 bg-clip-text text-transparent">
                       SikchaKhub
                     </span>
                   </h3>
                   <p className="text-xs text-slate-500 font-medium mt-0.5">
-                    AI-Powered Teacher & Faculty Recruitment Network
+                    {mode === "LOGIN"
+                      ? "Login to your account and continue your teaching journey."
+                      : "Register your verified profile to connect with top institutions."}
                   </p>
                 </div>
 
-                <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-purple-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/25">
+                <div className="hidden sm:flex w-10 h-10 rounded-2xl bg-gradient-to-tr from-orange-500 to-amber-500 items-center justify-center text-white shadow-md shadow-orange-500/20 shrink-0">
                   <BookOpen className="w-5 h-5" />
                 </div>
               </div>
 
-              {/* 1. PORTAL SELECTOR: Job Seeker | Job Poster | HR Login | Admin Login */}
+              {/* 2. PORTAL SELECTOR: Job Seeker | Job Poster | HR Login | Admin Login */}
               <div className="mb-6">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2.5">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2">
                   Select Your Access Portal:
                 </span>
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5">
@@ -933,7 +968,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     }}
                     className={`p-3 rounded-2xl border-2 text-left transition-all duration-200 flex flex-col justify-between cursor-pointer ${
                       selectedPortal === "TEACHER"
-                        ? "border-indigo-500 bg-gradient-to-br from-indigo-50/90 via-blue-50/70 to-sky-50/50 text-indigo-950 shadow-md shadow-indigo-500/10 ring-2 ring-indigo-500/20"
+                        ? "border-orange-500 bg-gradient-to-br from-orange-50/90 via-amber-50/70 to-white text-orange-950 shadow-md shadow-orange-500/10 ring-2 ring-orange-500/20"
                         : "border-slate-200 bg-slate-50/60 hover:bg-slate-100/80 text-slate-600 hover:text-slate-900"
                     }`}
                   >
@@ -941,14 +976,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                       <div
                         className={`w-7 h-7 rounded-xl flex items-center justify-center shadow-2xs ${
                           selectedPortal === "TEACHER"
-                            ? "bg-gradient-to-tr from-blue-600 to-indigo-600 text-white"
+                            ? "bg-gradient-to-tr from-orange-500 to-amber-500 text-white"
                             : "bg-slate-200/80 text-slate-500"
                         }`}
                       >
                         <GraduationCap className="w-4 h-4" />
                       </div>
                       {selectedPortal === "TEACHER" && (
-                        <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 ring-2 ring-indigo-200" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-orange-500 ring-2 ring-orange-200" />
                       )}
                     </div>
                     <div className="mt-2.5">
@@ -1076,41 +1111,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 </div>
               </div>
 
-              {/* 2. MODE TOGGLE: Sign In vs Sign Up (Segmented Pill Controller) */}
-              {selectedPortal !== "ADMIN" && selectedPortal !== "HR" ? (
-                <div className="p-1 rounded-2xl bg-slate-100/90 border border-slate-200/90 flex gap-1 mb-6 shadow-inner">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode("LOGIN");
-                      setError(null);
-                    }}
-                    className={`flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-black transition-all duration-200 cursor-pointer ${
-                      mode === "LOGIN"
-                        ? "bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white shadow-md shadow-indigo-500/20"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    Sign In
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode("REGISTER");
-                      setError(null);
-                    }}
-                    className={`flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-black transition-all duration-200 cursor-pointer ${
-                      mode === "REGISTER"
-                        ? "bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white shadow-md shadow-indigo-500/20"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    Sign Up (
-                    {selectedPortal === "TEACHER" ? "Job Seeker" : "Job Poster"}
-                    )
-                  </button>
-                </div>
-              ) : selectedPortal === "HR" ? (
+              {/* Portal Info Callout for HR / Admin */}
+              {selectedPortal === "HR" ? (
                 <div className="mb-5 p-3.5 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-3 shadow-2xs">
                   <UserCheck className="w-5 h-5 text-amber-600 shrink-0" />
                   <div>
@@ -1124,7 +1126,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     </p>
                   </div>
                 </div>
-              ) : (
+              ) : selectedPortal === "ADMIN" ? (
                 <div className="mb-5 p-3.5 rounded-2xl bg-gradient-to-r from-purple-50 to-fuchsia-50 border border-purple-200 text-purple-900 text-xs flex items-center gap-3 shadow-2xs">
                   <ShieldAlert className="w-5 h-5 text-purple-600 shrink-0" />
                   <div>
@@ -1137,7 +1139,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     </p>
                   </div>
                 </div>
-              )}
+              ) : null}
 
               {/* Error & Success Toasts */}
               {error && (
@@ -1178,7 +1180,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                             : "Email / Gmail Address"}
                     </label>
                     <div className="relative">
-                      <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center absolute left-2.5 top-1/2 -translate-y-1/2">
+                      <div className="w-8 h-8 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center absolute left-2.5 top-1/2 -translate-y-1/2">
                         <Mail className="w-4 h-4" />
                       </div>
                       <input
@@ -1195,7 +1197,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                                 ? "recruiter@institution.edu"
                                 : "e.g. educator@gmail.com"
                         }
-                        className="w-full text-xs pl-12 pr-3.5 py-3 rounded-2xl bg-white border-2 border-slate-200/90 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 transition shadow-2xs"
+                        className="w-full text-xs pl-12 pr-3.5 py-3.5 rounded-2xl bg-slate-50/70 focus:bg-white border-2 border-slate-200/90 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100 transition shadow-2xs"
                       />
                     </div>
                   </div>
@@ -1216,14 +1218,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                                 "Password reset instructions will be sent to your registered email address.",
                               )
                             }
-                            className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 transition-colors cursor-pointer"
+                            className="text-[11px] font-bold text-orange-600 hover:text-orange-700 transition-colors cursor-pointer"
                           >
                             Forgot Password?
                           </button>
                         )}
                     </div>
                     <div className="relative">
-                      <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center absolute left-2.5 top-1/2 -translate-y-1/2">
+                      <div className="w-8 h-8 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center absolute left-2.5 top-1/2 -translate-y-1/2">
                         <Lock className="w-4 h-4" />
                       </div>
                       <input
@@ -1236,12 +1238,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                             ? "Enter password provided by Super Admin"
                             : "Enter your account password"
                         }
-                        className="w-full text-xs pl-12 pr-11 py-3 rounded-2xl bg-white border-2 border-slate-200/90 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 transition shadow-2xs"
+                        className="w-full text-xs pl-12 pr-11 py-3.5 rounded-2xl bg-slate-50/70 focus:bg-white border-2 border-slate-200/90 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100 transition shadow-2xs"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="p-2 text-slate-400 hover:text-indigo-600 transition-colors absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                        className="p-2 text-slate-400 hover:text-orange-600 transition-colors absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
                       >
                         {showPassword ? (
                           <EyeOff className="w-4 h-4" />
@@ -1255,14 +1257,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   <button
                     type="submit"
                     disabled={loading}
-                    className={`w-full py-4 px-6 rounded-2xl font-black text-xs sm:text-sm text-white transition-all duration-200 flex items-center justify-center gap-2 shadow-lg hover:-translate-y-0.5 active:scale-98 mt-3 cursor-pointer ${
+                    className={`w-full py-4 px-6 rounded-full font-black text-xs sm:text-sm text-white transition-all duration-200 flex items-center justify-center gap-2 shadow-lg hover:-translate-y-0.5 active:scale-98 mt-3 cursor-pointer ${
                       selectedPortal === "ADMIN"
                         ? "bg-gradient-to-r from-purple-600 via-fuchsia-600 to-indigo-700 hover:from-purple-700 hover:to-fuchsia-700 shadow-purple-500/25"
                         : selectedPortal === "HR"
                           ? "bg-gradient-to-r from-amber-600 via-orange-600 to-rose-600 hover:from-amber-700 hover:to-orange-700 shadow-amber-500/25"
                           : selectedPortal === "EMPLOYER"
                             ? "bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-700 hover:from-emerald-700 hover:to-teal-800 shadow-emerald-500/25"
-                            : "bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-indigo-500/25"
+                            : "bg-gradient-to-r from-orange-500 via-orange-600 to-amber-500 hover:from-orange-600 hover:to-amber-600 shadow-orange-500/30"
                     }`}
                   >
                     {loading ? (
@@ -2720,15 +2722,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             </div>
 
             {/* Bottom Footer Switcher */}
-            <div className="pt-6 mt-6 border-t border-slate-100 text-center text-xs text-slate-500">
+            <div className="pt-5 mt-5 border-t border-slate-100 text-center text-xs text-slate-500">
               {mode === "LOGIN" ? (
                 selectedPortal !== "ADMIN" && selectedPortal !== "HR" ? (
-                  <p>
+                  <p className="py-2.5 px-4 rounded-xl bg-orange-50/60 border border-orange-100/80 inline-block">
                     Don't have an account yet?{" "}
                     <button
                       type="button"
                       onClick={() => setMode("REGISTER")}
-                      className="font-bold text-sky-600 hover:text-sky-700 underline underline-offset-4"
+                      className="font-bold text-orange-600 hover:text-orange-700 underline underline-offset-4 cursor-pointer"
                     >
                       Sign Up as{" "}
                       {selectedPortal === "TEACHER"
@@ -2754,12 +2756,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   </p>
                 )
               ) : (
-                <p>
+                <p className="py-2.5 px-4 rounded-xl bg-orange-50/60 border border-orange-100/80 inline-block">
                   Already registered?{" "}
                   <button
                     type="button"
                     onClick={() => setMode("LOGIN")}
-                    className="font-bold text-sky-600 hover:text-sky-700 underline underline-offset-4"
+                    className="font-bold text-orange-600 hover:text-orange-700 underline underline-offset-4 cursor-pointer"
                   >
                     Sign In to your account
                   </button>

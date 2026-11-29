@@ -45,7 +45,8 @@ import {
   Calendar,
   CreditCard,
   Ban,
-  AlertOctagon
+  AlertOctagon,
+  MessageSquare
 } from 'lucide-react';
 import { 
   BarChart, 
@@ -82,6 +83,7 @@ import { ReviewReportModal } from '../components/admin/AdminReportModals';
 import { AdminCvScreeningVault } from '../components/admin/AdminCvScreeningVault';
 import { AdminCandidateGroupsManager } from '../components/admin/AdminCandidateGroupsManager';
 import { AdminSubscriptionManager } from '../components/admin/AdminSubscriptionManager';
+import { AdminFeedbackManager } from '../components/admin/AdminFeedbackManager';
 import { PostJobModal } from '../components/PostJobModal';
 
 type AdminTab = 
@@ -101,6 +103,7 @@ type AdminTab =
   | 'STAFF'
   | 'EXPORTS'
   | 'SETTINGS'
+  | 'FEEDBACK'
   | 'AUDIT_LOGS';
 
 export const AdminDashboard: React.FC = () => {
@@ -877,6 +880,7 @@ export const AdminDashboard: React.FC = () => {
       group: 'PLATFORM GOVERNANCE',
       items: [
         { id: 'MASTER_DATA' as AdminTab, label: 'Categories & Master Data', icon: Database },
+        { id: 'FEEDBACK' as AdminTab, label: 'User Reviews & Feedback', icon: MessageSquare },
         { id: 'REPORTS' as AdminTab, label: 'Reports & Moderation', icon: AlertTriangle, badge: pendingReportsCount },
         { id: 'NOTIFICATIONS' as AdminTab, label: 'Broadcast Notifications', icon: Bell },
         { id: 'STAFF' as AdminTab, label: 'Admin Staff & Roles', icon: ShieldAlert },
@@ -1004,9 +1008,9 @@ export const AdminDashboard: React.FC = () => {
                       setActiveTab(item.id);
                       setMobileSidebarOpen(false);
                     }}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium transition ${
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium transition-all duration-200 ${
                       isActive
-                        ? 'bg-brand-600 text-white font-bold shadow-xs'
+                        ? 'bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-bold shadow-md shadow-sky-500/20'
                         : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70'
                     }`}
                   >
@@ -2842,6 +2846,13 @@ export const AdminDashboard: React.FC = () => {
 
           {/* ========================================================= */}
           {/* TAB 15: AUDIT LOGS */}
+          {activeTab === 'FEEDBACK' && (
+            <AdminFeedbackManager
+              token={token}
+              onFeedbackToast={(message, type) => showToast(message, type || 'success')}
+            />
+          )}
+
           {/* ========================================================= */}
           {activeTab === 'AUDIT_LOGS' && (
             <div className="bg-white rounded-2xl shadow-2xs border border-slate-200/90 overflow-hidden p-5 space-y-4">

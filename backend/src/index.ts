@@ -15,6 +15,7 @@ import adminRoutes from './routes/admin.routes';
 import masterDataRoutes from './routes/masterData.routes';
 import notificationRoutes from './routes/notifications.routes';
 import subscriptionRoutes from './routes/subscriptions.routes';
+import feedbackRoutes from './routes/feedback.routes';
 import { connectMongoDB, TeacherProfileModel, JobApplicationModel } from './db/mongodb';
 import { getUploadsDir, getResumesDir, getCertificatesDir, getLogosDir } from './utils/paths';
 
@@ -239,6 +240,7 @@ app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/master-data', masterDataRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/subscriptions', subscriptionRoutes);
+app.use('/api/v1/feedback', feedbackRoutes);
 
 // 404 handler
 app.use((req, res) => {

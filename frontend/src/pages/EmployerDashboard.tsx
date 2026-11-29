@@ -43,6 +43,7 @@ import {
 } from 'lucide-react';
 import { JobVacancy, JobApplication, ApplicationStage } from '@sikchakhub/shared-types';
 import { CandidateMatchDrawer } from '../components/CandidateMatchDrawer';
+import { FeedbackPromptModal } from '../components/FeedbackPromptModal';
 import { ScheduleInterviewModal } from '../components/ScheduleInterviewModal';
 import { PostJobModal } from '../components/PostJobModal';
 import { QuickCvReviewModal } from '../components/QuickCvReviewModal';
@@ -460,7 +461,7 @@ export const EmployerDashboard: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-800">
+    <div className="min-h-screen bg-gradient-to-br from-[#FFFDF9] via-slate-50 to-slate-100/80 text-slate-800">
       
       {/* Toast Notification */}
       {exportNotice && (
@@ -550,7 +551,7 @@ export const EmployerDashboard: React.FC = () => {
         <div className="flex flex-col lg:flex-row items-start gap-6">
           
           {/* 1. LEFT SIDEBAR (Desktop Only: lg:block) */}
-          <aside className="hidden lg:block w-60 shrink-0 space-y-6">
+          <aside className="hidden lg:block w-64 shrink-0 space-y-5 bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-slate-200/80 shadow-sm lg:sticky lg:top-20">
             
             {/* Organization Identity Card */}
             <div className="flex items-center gap-3">
@@ -2448,6 +2449,13 @@ export const EmployerDashboard: React.FC = () => {
         institutionName={institution?.name}
         defaultContactPerson={institution?.contactPerson || user?.fullName}
         defaultPhone={institution?.phone || user?.phone}
+      />
+
+      {/* Recurring Platform Feedback Prompt for Job Posters */}
+      <FeedbackPromptModal
+        userRole="EMPLOYER"
+        token={token}
+        userId={user?.id}
       />
 
     </div>

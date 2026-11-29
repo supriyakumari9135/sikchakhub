@@ -1,4 +1,4 @@
-export type UserRole = 'TEACHER' | 'EMPLOYER' | 'ADMIN';
+export type UserRole = 'TEACHER' | 'EMPLOYER' | 'ADMIN' | 'HR';
 
 export type InstitutionStatus = 'PENDING' | 'VERIFIED' | 'REJECTED' | 'SUSPENDED';
 
@@ -6,26 +6,27 @@ export type JobStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'ACTIVE' | 'PAUSED' | 'CL
 
 export type EmploymentType = 'FULL_TIME' | 'PART_TIME' | 'VISITING' | 'CONTRACT' | 'REMOTE';
 
-export type TeachingLevel = 
-  | 'PRE_PRIMARY' 
-  | 'PRT' 
-  | 'TGT' 
-  | 'PGT' 
-  | 'COACHING_JEE' 
-  | 'COACHING_NEET' 
-  | 'COLLEGE_PROFESSOR' 
-  | 'ADMINISTRATOR' 
+export type TeachingLevel =
+  | 'PRE_PRIMARY'
+  | 'PRT'
+  | 'TGT'
+  | 'PGT'
+  | 'COACHING_JEE'
+  | 'COACHING_NEET'
+  | 'COACHING_JEE_NEET'
+  | 'COLLEGE_PROFESSOR'
+  | 'ADMINISTRATOR'
   | 'PRINCIPAL';
 
 export type BoardType = 'CBSE' | 'ICSE' | 'STATE_BOARD' | 'IB' | 'CAMBRIDGE' | 'OTHER';
 
-export type ApplicationStage = 
-  | 'APPLIED' 
-  | 'SCREENING' 
-  | 'SHORTLISTED' 
-  | 'INTERVIEW_SCHEDULED' 
-  | 'SELECTED' 
-  | 'REJECTED' 
+export type ApplicationStage =
+  | 'APPLIED'
+  | 'SCREENING'
+  | 'SHORTLISTED'
+  | 'INTERVIEW_SCHEDULED'
+  | 'SELECTED'
+  | 'REJECTED'
   | 'ON_HOLD';
 
 export interface User {
@@ -38,6 +39,9 @@ export interface User {
   createdAt: string;
   updatedAt: string;
   isVerified: boolean;
+  emailVerified?: boolean;
+  phoneVerified?: boolean;
+  verificationStatus?: string;
 }
 
 export interface TeacherProfile {
@@ -84,10 +88,19 @@ export interface Institution {
   updatedAt: string;
 }
 
+export interface CustomQuestion {
+  id: string;
+  question: string;
+  type?: 'TEXT' | 'YES_NO' | 'NUMBER' | 'SELECT';
+  required?: boolean;
+  options?: string[];
+}
+
 export interface JobVacancy {
   id: string;
   institutionId: string;
   institution?: Institution;
+  institutionName?: string;
   title: string;
   department?: string;
   subject: string;
@@ -101,6 +114,7 @@ export interface JobVacancy {
   description: string;
   responsibilities?: string[];
   benefits?: string[];
+  customQuestions?: CustomQuestion[];
   minSalaryLPA: number;
   maxSalaryLPA: number;
   city: string;

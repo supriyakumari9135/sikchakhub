@@ -49,6 +49,7 @@ import { apiUrl } from '../config/api';
 import { registerFcmDeviceToken, getNotificationPermissionState } from '../services/fcmClient';
 import { JobSeekerAuthCard } from '../components/JobSeekerAuthCard';
 import { ApplyJobModal } from '../components/ApplyJobModal';
+import { FeedbackPromptModal } from '../components/FeedbackPromptModal';
 
 // Mini Bar Chart graphic matching the 4 stat cards
 const MiniBarGraphic = ({ color = 'sky' }: { color?: 'sky' | 'emerald' | 'purple' }) => {
@@ -497,7 +498,7 @@ export const TeacherDashboard: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-800">
+    <div className="min-h-screen bg-gradient-to-br from-[#FFFDF9] via-slate-50 to-slate-100/80 text-slate-800">
       
       {/* Toast Notification */}
       {exportNotice && (
@@ -578,7 +579,7 @@ export const TeacherDashboard: React.FC = () => {
         <div className="flex flex-col lg:flex-row items-start gap-6">
           
           {/* 1. LEFT SIDEBAR (Desktop Only: lg:block) */}
-          <aside className="hidden lg:block w-60 shrink-0 space-y-6">
+          <aside className="hidden lg:block w-64 shrink-0 space-y-5 bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-slate-200/80 shadow-sm lg:sticky lg:top-20">
             
             {/* Educator Identity Card */}
             <div className="flex items-center gap-3">
@@ -2456,6 +2457,13 @@ export const TeacherDashboard: React.FC = () => {
           }}
         />
       )}
+
+      {/* Recurring Platform Feedback Prompt for Job Seekers */}
+      <FeedbackPromptModal
+        userRole="TEACHER"
+        token={token}
+        userId={user?.id}
+      />
 
     </div>
   );

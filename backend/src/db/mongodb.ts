@@ -471,6 +471,22 @@ OtpVerificationSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 86400 });
 export const OtpVerificationModel = mongoose.models.OtpVerification || mongoose.model('OtpVerification', OtpVerificationSchema);
 export const PaymentRecordModel = mongoose.models.PaymentRecord || mongoose.model('PaymentRecord', PaymentRecordSchema);
 
+// Platform User Feedback & Reviews Schema (Submitted by Job Seekers & Job Posters, moderated by Admin)
+const PlatformFeedbackSchema = new mongoose.Schema({
+  id: { type: String, required: true, unique: true },
+  userId: { type: String, required: true, index: true },
+  userName: { type: String, required: true },
+  userRole: { type: String, enum: ['TEACHER', 'EMPLOYER'], required: true },
+  organizationOrTitle: { type: String, default: '' },
+  rating: { type: Number, min: 1, max: 5, required: true },
+  comment: { type: String, required: true },
+  status: { type: String, enum: ['PENDING', 'APPROVED', 'REJECTED'], default: 'PENDING', index: true },
+  reviewedBy: { type: String },
+  reviewedAt: { type: Date },
+}, { timestamps: true });
+
+export const PlatformFeedbackModel = mongoose.models.PlatformFeedback || mongoose.model('PlatformFeedback', PlatformFeedbackSchema);
+
 export async function getGlobalFreeApplicantLimit(): Promise<number> {
   try {
     const setting: any = await PlatformSettingModel.findOne({ key: 'freeApplicantLimitPerJob' }).lean();

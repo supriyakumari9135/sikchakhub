@@ -30,7 +30,9 @@ import {
   Bot,
   IndianRupee,
   CheckCircle,
-  Eye
+  Eye,
+  Star,
+  Quote
 } from 'lucide-react';
 import { JobVacancy } from '../types';
 import { ApplyJobModal } from '../components/ApplyJobModal';
@@ -116,6 +118,18 @@ export const HomePage: React.FC = () => {
       return res.json();
     },
   });
+
+  // Fetch Admin-Approved Reviews for Landing Page (above Footer)
+  const { data: approvedReviewsData } = useQuery({
+    queryKey: ['approved-reviews'],
+    queryFn: async () => {
+      const res = await fetch(apiUrl('/api/v1/feedback/approved?limit=6'));
+      if (!res.ok) return { reviews: [] };
+      return res.json();
+    },
+  });
+
+  const approvedReviews: any[] = approvedReviewsData?.reviews || [];
 
   const rawJobs: JobVacancy[] = jobsData?.jobs || [];
 
@@ -558,8 +572,33 @@ export const HomePage: React.FC = () => {
           {/* Cards 3-Column Grid */}
           {jobsLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[1, 2, 3].map(i => (
-                <div key={i} className="p-6 rounded-3xl bg-white border border-slate-200 animate-pulse h-64" />
+              {[1, 2, 3, 4, 5, 6].map(i => (
+                <div key={i} className="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs space-y-4 animate-pulse">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-11 h-11 rounded-xl bg-slate-200" />
+                      <div className="space-y-2">
+                        <div className="w-32 h-3.5 bg-slate-200 rounded-full" />
+                        <div className="w-24 h-2.5 bg-slate-100 rounded-full" />
+                      </div>
+                    </div>
+                    <div className="w-14 h-5 bg-orange-100 rounded-full" />
+                  </div>
+                  <div className="w-3/4 h-5 bg-slate-200 rounded-full" />
+                  <div className="flex gap-2">
+                    <div className="w-16 h-6 bg-slate-100 rounded-lg" />
+                    <div className="w-16 h-6 bg-slate-100 rounded-lg" />
+                    <div className="w-20 h-6 bg-slate-100 rounded-lg" />
+                  </div>
+                  <div className="space-y-2">
+                    <div className="w-full h-3 bg-slate-100 rounded-full" />
+                    <div className="w-5/6 h-3 bg-slate-100 rounded-full" />
+                  </div>
+                  <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+                    <div className="w-24 h-4 bg-slate-200 rounded-full" />
+                    <div className="w-24 h-9 bg-orange-100 rounded-xl" />
+                  </div>
+                </div>
               ))}
             </div>
           ) : (
@@ -869,6 +908,91 @@ export const HomePage: React.FC = () => {
 
         </div>
       </section>
+
+      {/* ========================================================================= */}
+      {/* 6. ADMIN-APPROVED PLATFORM REVIEWS (ABOVE FOOTER)                         */}
+      {/* ========================================================================= */}
+      {approvedReviews.length > 0 && (
+        <section className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-white via-[#FFFDF9] to-[#FFF6EB] border-t border-orange-100/70">
+          <div className="max-w-7xl mx-auto space-y-10">
+            <div className="text-center max-w-2xl mx-auto space-y-2.5">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-orange-700 bg-orange-100/80 px-3.5 py-1 rounded-full border border-orange-200">
+                <Star className="w-3.5 h-3.5 fill-orange-500 text-orange-500" />
+                <span>Verified Community Reviews</span>
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 font-serif tracking-tight">
+                What <span className="text-orange-600">Job Seekers & Institutions</span> Say
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600">
+                Real, admin-verified feedback from educators and hiring schools across India.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {approvedReviews.map((rev: any) => (
+                <div
+                  key={rev.id}
+                  className="bg-white rounded-3xl p-6 border border-orange-100/90 shadow-sm hover:shadow-xl hover:shadow-orange-500/10 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between gap-4 relative"
+                >
+                  <Quote className="w-8 h-8 text-orange-100 absolute top-5 right-5 pointer-events-none" />
+
+                  <div className="space-y-3 relative z-10">
+                    <div className="flex items-center gap-1">
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star
+                          key={s}
+                          className={`w-4 h-4 ${
+                            s <= rev.rating
+                              ? 'fill-amber-400 text-amber-500'
+                              : 'text-slate-200'
+                          }`}
+                        />
+                      ))}
+                    </div>
+
+                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
+                      "{rev.comment}"
+                    </p>
+                  </div>
+
+                  <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className={`w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-black shrink-0 ${
+                          rev.userRole === 'EMPLOYER'
+                            ? 'bg-gradient-to-br from-emerald-500 to-teal-600'
+                            : 'bg-gradient-to-br from-orange-500 to-amber-500'
+                        }`}
+                      >
+                        {(rev.userName || 'U').slice(0, 2).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-extrabold text-slate-900 truncate">
+                          {rev.userName}
+                        </p>
+                        <p className="text-[11px] text-slate-500 truncate">
+                          {rev.organizationOrTitle ||
+                            (rev.userRole === 'EMPLOYER' ? 'Verified Institution' : 'Verified Educator')}
+                        </p>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 ${
+                        rev.userRole === 'EMPLOYER'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-orange-50 text-orange-700 border-orange-200'
+                      }`}
+                    >
+                      {rev.userRole === 'EMPLOYER' ? 'Job Poster' : 'Job Seeker'}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Vacancy Full Details Popup Card Modal */}
       <JobDetailModal
