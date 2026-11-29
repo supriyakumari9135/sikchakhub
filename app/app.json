@@ -21,11 +21,22 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/logo.jpeg",
         "backgroundColor": "#ffffff"
-      }
+      },
+      "package": "com.sumit776693.sikchakhubmobile"
     },
     "plugins": [
       "expo-router"
     ],
-    "scheme": "sikchakhub"
+    "scheme": "sikchakhub",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "43169ca8-2c84-47cb-8d29-3f7c1287d6a8"
+      }
+    }
   }
 }
