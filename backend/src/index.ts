@@ -16,6 +16,9 @@ import masterDataRoutes from './routes/masterData.routes';
 import notificationRoutes from './routes/notifications.routes';
 import subscriptionRoutes from './routes/subscriptions.routes';
 import feedbackRoutes from './routes/feedback.routes';
+import whatsappRoutes from './routes/whatsapp.routes';
+import { validateGreenTickConfig } from './config/greentick';
+import { whatsappService } from './services/whatsappService';
 import { connectMongoDB, TeacherProfileModel, JobApplicationModel } from './db/mongodb';
 import { getUploadsDir, getResumesDir, getCertificatesDir, getLogosDir } from './utils/paths';
 
@@ -74,7 +77,15 @@ app.use(cors({
 }));
 
 // Middleware (25MB body limit to comfortably accommodate up to 5MB PDFs in base64 payload)
-app.use(express.json({ limit: '25mb' }));
+// Captures rawBody for GreenTick webhook signature verification
+app.use(express.json({
+  limit: '25mb',
+  verify: (req: any, _res, buf) => {
+    if (req.originalUrl && req.originalUrl.includes('/api/v1/whatsapp/webhook')) {
+      req.rawBody = buf;
+    }
+  },
+}));
 app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 app.use(morgan('dev'));
 
@@ -241,6 +252,12 @@ app.use('/api/v1/master-data', masterDataRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/subscriptions', subscriptionRoutes);
 app.use('/api/v1/feedback', feedbackRoutes);
+app.use('/api/v1/whatsapp', whatsappRoutes);
+
+if (process.env.NODE_ENV !== 'test') {
+  validateGreenTickConfig();
+  whatsappService.startQueueWorker();
+}
 
 // 404 handler
 app.use((req, res) => {

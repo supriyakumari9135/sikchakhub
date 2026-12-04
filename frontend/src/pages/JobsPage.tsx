@@ -193,26 +193,26 @@ export const JobsPage: React.FC = () => {
     }
   }, [keyword, selectedCity, selectedSubject, selectedLevel, selectedBoard, minSalary, sortBy]);
 
-  // IntersectionObserver for lazy loading more jobs as user scrolls the right half
+  // IntersectionObserver for lazy loading more jobs as user scrolls
   useEffect(() => {
     const target = loadMoreRef.current;
-    if (!target) return;
+    if (!target || visibleCount >= allJobs.length) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {
-          setVisibleCount((prev) => prev + 8);
+          setVisibleCount((prev) => Math.min(allJobs.length, prev + 8));
         }
       },
       {
-        root: typeof window !== 'undefined' && window.innerWidth >= 1024 ? rightScrollRef.current : null,
-        rootMargin: '200px',
+        root: null,
+        rootMargin: '300px',
       }
     );
 
     observer.observe(target);
     return () => observer.disconnect();
-  }, [visibleCount, keyword, selectedCity, selectedSubject, selectedLevel, selectedBoard, minSalary, sortBy]);
+  }, [visibleCount, allJobs.length, keyword, selectedCity, selectedSubject, selectedLevel, selectedBoard, minSalary, sortBy]);
 
   const TEACHING_LEVELS = [
     { value: 'COACHING_JEE', label: 'IIT-JEE Faculty', count: 8 },

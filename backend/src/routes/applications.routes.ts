@@ -16,6 +16,7 @@ import {
 import { authenticateJWT, requireRole, requireVerifiedAccount } from '../middleware/authMiddleware';
 import { logAuditEvent } from '../middleware/auditLogger';
 import { calculateCandidateScreening, analyzeApplicationATS } from '../services/screeningEngine';
+import { whatsappService } from '../services/whatsappService';
 import { SubmitApplicationSchema } from '../validation';
 import { getResumesDir } from '../utils/paths';
 
@@ -1167,6 +1168,44 @@ router.patch('/:id/stage', authenticateJWT, requireVerifiedAccount, requireRole(
     }
 
     logAuditEvent(req, 'APPLICATION_STAGE_CHANGED', 'JobApplication', req.params.id, { stage: normalizedStage });
+
+    // Trigger GreenTick WhatsApp shortlist notification ONLY when HR or Super Admin shortlists a candidate
+    if (normalizedStage === 'SHORTLISTED' && ['HR', 'ADMIN'].includes(req.user!.role)) {
+      (async () => {
+        try {
+          const [candidateUser, job, scheduledInterview]: any[] = await Promise.all([
+            UserModel.findOne({ id: updatedApp.teacherId }).lean().catch(() => null),
+            JobVacancyModel.findOne({ id: updatedApp.jobId }).lean().catch(() => null),
+            InterviewModel.findOne({ applicationId: updatedApp.id, status: 'SCHEDULED' }).lean().catch(() => null),
+          ]);
+          const fallbackUser = candidateUser || dbStore.getUserById(updatedApp.teacherId);
+          const fallbackJob = job || dbStore.getJobById(updatedApp.jobId);
+
+          if (fallbackUser) {
+            const jobLoc = fallbackJob
+              ? [fallbackJob.city, fallbackJob.state].filter(Boolean).join(', ') || 'India'
+              : 'India';
+            await whatsappService.sendCandidateShortlistedWhatsApp({
+              applicationId: updatedApp.id,
+              jobId: updatedApp.jobId,
+              candidateUserId: fallbackUser.id,
+              candidateName: fallbackUser.fullName || 'Candidate',
+              phone: fallbackUser.phone,
+              jobTitle: fallbackJob?.title || 'Teaching Position',
+              location: jobLoc,
+              stage: normalizedStage,
+              interviewScheduledAt: scheduledInterview?.scheduledTime
+                ? new Date(scheduledInterview.scheduledTime).toISOString()
+                : undefined,
+              whatsappConsent: fallbackUser.whatsappConsent !== false,
+              whatsappOptedOut: Boolean(fallbackUser.whatsappOptedOut),
+            });
+          }
+        } catch (waErr: any) {
+          console.warn('[GreenTick] Shortlist WhatsApp enqueue notice:', waErr?.message);
+        }
+      })();
+    }
 
     return res.json({
       success: true,

@@ -9,6 +9,7 @@ import { authenticateJWT, requireRole } from '../middleware/authMiddleware';
 import { logAuditEvent } from '../middleware/auditLogger';
 import { RegisterSchema, LoginSchema } from '../validation';
 import { otpService } from '../services/otpService';
+import { whatsappService } from '../services/whatsappService';
 import { getResumesDir } from '../utils/paths';
 
 const router = Router();
@@ -432,6 +433,21 @@ router.post('/register', async (req: Request, res: Response) => {
 
     const token = generateToken(newUserDoc);
     logAuditEvent(req, 'USER_REGISTERED', 'User', userId, { email: normalizedEmail, role });
+
+    // Trigger GreenTick WhatsApp registration welcome notification (Job Seeker / Teacher only, after DB save)
+    if (role === 'TEACHER') {
+      whatsappService
+        .sendRegistrationSuccessWhatsApp({
+          userId,
+          fullName: newUserDoc.fullName,
+          phone: newUserDoc.phone,
+          whatsappConsent: req.body.whatsappConsent !== false,
+          whatsappOptedOut: false,
+        })
+        .catch((waErr) => {
+          console.warn('[GreenTick] Registration WhatsApp enqueue notice:', waErr?.message);
+        });
+    }
 
     return res.status(201).json({
       success: true,

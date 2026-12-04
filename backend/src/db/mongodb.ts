@@ -31,6 +31,8 @@ const UserSchema = new mongoose.Schema({
   isVerified: { type: Boolean, default: false },
   mustChangePassword: { type: Boolean, default: false },
   importedByAdmin: { type: Boolean, default: false },
+  whatsappConsent: { type: Boolean, default: true },
+  whatsappOptedOut: { type: Boolean, default: false },
   verificationStatus: { 
     type: String, 
     enum: ['PENDING_VERIFICATION', 'EMAIL_VERIFIED', 'PHONE_VERIFIED', 'FULLY_VERIFIED', 'TEMPORARILY_BLOCKED'], 
@@ -508,6 +510,67 @@ const PlatformFeedbackSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 export const PlatformFeedbackModel = mongoose.models.PlatformFeedback || mongoose.model('PlatformFeedback', PlatformFeedbackSchema);
+
+// Persistent WhatsApp Notification Queue & Delivery Audit Schema (GreenTick API)
+const WhatsAppNotificationSchema = new mongoose.Schema({
+  id: { type: String, required: true, unique: true },
+  idempotencyKey: { type: String, required: true, unique: true, index: true },
+  userId: { type: String, index: true },
+  recipientPhone: { type: String, required: true, index: true },
+  recipientName: { type: String, default: '' },
+  eventType: {
+    type: String,
+    enum: [
+      'REGISTRATION_SUCCESS',
+      'CANDIDATE_SHORTLISTED',
+      'INTERVIEW_SCHEDULED',
+      'INTERVIEW_RESCHEDULED',
+      'APPLICATION_SUBMITTED',
+      'CANDIDATE_SELECTED',
+      'JOB_OFFER',
+      'ACCOUNT_VERIFICATION',
+      'JOB_ALERT',
+    ],
+    required: true,
+    index: true,
+  },
+  templateName: { type: String, required: true },
+  templateLanguage: { type: String, default: 'en_US' },
+  templateVariables: { type: mongoose.Schema.Types.Mixed, default: {} },
+  status: {
+    type: String,
+    enum: ['PENDING', 'PROCESSING', 'SENT', 'DELIVERED', 'READ', 'FAILED', 'RETRYING'],
+    default: 'PENDING',
+    index: true,
+  },
+  retryCount: { type: Number, default: 0 },
+  maxRetries: { type: Number, default: 4 },
+  nextRetryAt: { type: Date, default: Date.now, index: true },
+  processingLockUntil: { type: Date },
+  providerMessageId: { type: String, index: true },
+  wamid: { type: String, index: true },
+  conversationId: { type: String },
+  sanitizedError: { type: String },
+  isPermanentError: { type: Boolean, default: false },
+  sentAt: { type: Date },
+  deliveredAt: { type: Date },
+  readAt: { type: Date },
+  failedAt: { type: Date },
+  metadata: { type: mongoose.Schema.Types.Mixed, default: {} },
+  webhookEvents: [
+    {
+      event: { type: String },
+      timestamp: { type: String },
+      receivedAt: { type: Date, default: Date.now },
+    },
+  ],
+}, { timestamps: true });
+
+WhatsAppNotificationSchema.index({ status: 1, nextRetryAt: 1 });
+WhatsAppNotificationSchema.index({ createdAt: -1 });
+
+export const WhatsAppNotificationModel =
+  mongoose.models.WhatsAppNotification || mongoose.model('WhatsAppNotification', WhatsAppNotificationSchema);
 
 export async function getGlobalFreeApplicantLimit(): Promise<number> {
   try {

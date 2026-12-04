@@ -86,6 +86,7 @@ import { AdminSubscriptionManager } from '../components/admin/AdminSubscriptionM
 import { AdminFeedbackManager } from '../components/admin/AdminFeedbackManager';
 import { AdminBulkInstitutesManager } from '../components/admin/AdminBulkInstitutesManager';
 import { AdminBulkTeachersManager } from '../components/admin/AdminBulkTeachersManager';
+import { AdminWhatsAppMonitor } from '../components/admin/AdminWhatsAppMonitor';
 import { PostJobModal } from '../components/PostJobModal';
 
 type AdminTab = 
@@ -108,6 +109,7 @@ type AdminTab =
   | 'FEEDBACK'
   | 'BULK_INSTITUTES'
   | 'BULK_TEACHERS'
+  | 'WHATSAPP_LOGS'
   | 'AUDIT_LOGS';
 
 export const AdminDashboard: React.FC = () => {
@@ -889,6 +891,7 @@ export const AdminDashboard: React.FC = () => {
         { id: 'FEEDBACK' as AdminTab, label: 'User Reviews & Feedback', icon: MessageSquare },
         { id: 'REPORTS' as AdminTab, label: 'Reports & Moderation', icon: AlertTriangle, badge: pendingReportsCount },
         { id: 'NOTIFICATIONS' as AdminTab, label: 'Broadcast Notifications', icon: Bell },
+        { id: 'WHATSAPP_LOGS' as AdminTab, label: 'WhatsApp Logs (GreenTick)', icon: MessageSquare },
         { id: 'STAFF' as AdminTab, label: 'Admin Staff & Roles', icon: ShieldAlert },
         { id: 'EXPORTS' as AdminTab, label: 'Reports & Data Exports', icon: Download },
         { id: 'SETTINGS' as AdminTab, label: 'Platform Settings', icon: Settings },
@@ -2868,6 +2871,13 @@ export const AdminDashboard: React.FC = () => {
 
           {activeTab === 'BULK_TEACHERS' && (
             <AdminBulkTeachersManager
+              token={token}
+              onFeedbackToast={(message, type) => showToast(message, type || 'success')}
+            />
+          )}
+
+          {activeTab === 'WHATSAPP_LOGS' && (
+            <AdminWhatsAppMonitor
               token={token}
               onFeedbackToast={(message, type) => showToast(message, type || 'success')}
             />
