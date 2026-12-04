@@ -231,11 +231,19 @@ export const Footer: React.FC = () => {
               <p className="text-[11px] text-slate-500 leading-snug">
                 Download SikchaKhub for instant interview alerts & fast-track hiring.
               </p>
-              <div className="flex gap-1.5 pt-1">
-                <span className="cursor-pointer text-[10px] font-bold px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-slate-700 hover:text-orange-700 border border-orange-200 hover:border-orange-300 transition-all duration-200 shadow-2xs hover:shadow-xs active:scale-95">
-                  Google Play
-                </span>
-                <span className="cursor-pointer text-[10px] font-bold px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-slate-700 hover:text-orange-700 border border-orange-200 hover:border-orange-300 transition-all duration-200 shadow-2xs hover:shadow-xs active:scale-95">
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                <a
+                  href="https://expo.dev/accounts/sumit776693/projects/sikchakhub-mobile/builds/bbd299e4-5ae8-4840-99bb-e5ccd8059675"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="cursor-pointer text-[10px] font-bold px-2.5 py-1 rounded-lg bg-orange-600 hover:bg-orange-700 text-white border border-orange-600 transition-all duration-200 shadow-2xs hover:shadow-xs active:scale-95"
+                >
+                  Download Android APK
+                </a>
+                <span
+                  title="Coming soon on App Store"
+                  className="cursor-default text-[10px] font-bold px-2.5 py-1 rounded-lg bg-orange-50 text-slate-400 border border-orange-200"
+                >
                   App Store
                 </span>
               </div>
