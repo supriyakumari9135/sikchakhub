@@ -929,7 +929,7 @@ export const AdminDashboard: React.FC = () => {
     : navSections;
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row antialiased">
+    <div className="min-h-screen md:h-screen md:overflow-hidden bg-slate-50 flex flex-col md:flex-row antialiased">
       {/* Toast Notification */}
       {feedbackToast && (
         <div className={`fixed top-5 right-5 z-50 px-4 py-3 rounded-xl shadow-xl border text-xs font-bold flex items-center gap-2 animate-in slide-in-from-top-4 duration-200 ${
@@ -959,7 +959,7 @@ export const AdminDashboard: React.FC = () => {
       {/* Admin Sidebar Navigation */}
       <aside className={`
         fixed inset-y-0 left-0 z-40 w-72 bg-slate-900 text-slate-300 flex flex-col border-r border-slate-800 transition-transform duration-200
-        md:translate-x-0 md:static md:w-72 shrink-0
+        md:translate-x-0 md:static md:w-72 md:h-full md:overflow-y-auto shrink-0
         ${mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'}
       `}>
         {/* Brand Header */}
