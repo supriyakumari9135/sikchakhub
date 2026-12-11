@@ -94,8 +94,9 @@ export const App: React.FC = () => {
   const { user } = useAuth();
   const location = useLocation();
 
-  // First-party analytics page-view tracking and session duration heartbeat
+  // Scroll to top & record first-party analytics page-view on route changes
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     trackPageView(location.pathname, document.title);
     const interval = window.setInterval(() => {
       sendSessionHeartbeat(location.pathname, 30, false);
