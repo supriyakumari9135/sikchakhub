@@ -13,6 +13,7 @@ import {
   getOrInitEmployerSubscription,
   getGlobalFreeApplicantLimit
 } from '../db/mongodb';
+import { analyticsService } from '../services/analyticsService';
 import { authenticateJWT, requireRole, requireVerifiedAccount } from '../middleware/authMiddleware';
 import { logAuditEvent } from '../middleware/auditLogger';
 import { calculateCandidateScreening, analyzeApplicationATS } from '../services/screeningEngine';
@@ -272,6 +273,25 @@ router.post('/', authenticateJWT, requireVerifiedAccount, async (req: Request, r
       score: matchResult.overallScore,
       status: matchResult.autoFilteredStatus,
     });
+    analyticsService.trackEvent({
+      userId: req.user!.id,
+      userRole: req.user!.role,
+      eventType: 'job_applied',
+      eventCategory: 'APPLICATION',
+      targetId: jobId,
+      targetLabel: job?.title || 'Job Vacancy',
+      idempotencyKey: `app:${applicationId}`,
+    }).catch(() => {});
+    analyticsService.recordUserActivity({
+      userId: req.user!.id,
+      userRole: req.user!.role,
+      actorName: req.user!.fullName,
+      actionType: 'JOB_APPLIED',
+      category: 'APPLICATION',
+      title: `Applied for ${job?.title || 'Job Vacancy'}`,
+      targetType: 'JobVacancy',
+      targetId: jobId,
+    }).catch(() => {});
 
     return res.status(201).json({
       success: true,
@@ -1168,6 +1188,25 @@ router.patch('/:id/stage', authenticateJWT, requireVerifiedAccount, requireRole(
     }
 
     logAuditEvent(req, 'APPLICATION_STAGE_CHANGED', 'JobApplication', req.params.id, { stage: normalizedStage });
+    if (normalizedStage === 'SHORTLISTED') {
+      analyticsService.trackEvent({
+        userId: req.user!.id,
+        userRole: req.user!.role,
+        eventType: 'application_shortlisted',
+        eventCategory: 'APPLICATION',
+        targetId: updatedApp.id,
+        idempotencyKey: `shortlist-ev:${updatedApp.id}`,
+      }).catch(() => {});
+      analyticsService.recordUserActivity({
+        userId: updatedApp.teacherId,
+        userRole: 'TEACHER',
+        actionType: 'APPLICATION_SHORTLISTED',
+        category: 'APPLICATION',
+        title: `Application shortlisted by ${req.user!.role}`,
+        targetType: 'JobApplication',
+        targetId: updatedApp.id,
+      }).catch(() => {});
+    }
 
     // Trigger GreenTick WhatsApp shortlist notification ONLY when HR or Super Admin shortlists a candidate
     if (normalizedStage === 'SHORTLISTED' && ['HR', 'ADMIN'].includes(req.user!.role)) {

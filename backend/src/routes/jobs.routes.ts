@@ -3,6 +3,7 @@ import { dbStore } from '../db/store';
 import { JobVacancyModel, InstitutionModel, JobApplicationModel, UserModel, PlatformSettingModel } from '../db/mongodb';
 import { authenticateJWT, optionalJWT, requireRole, requireVerifiedAccount } from '../middleware/authMiddleware';
 import { logAuditEvent } from '../middleware/auditLogger';
+import { analyticsService } from '../services/analyticsService';
 import { JobVacancySchema } from '../validation';
 
 const router = Router();
@@ -403,6 +404,26 @@ router.post('/', authenticateJWT, requireVerifiedAccount, requireRole(['EMPLOYER
       newJob.id, 
       { title: newJob.title, status: initialStatus }
     );
+    analyticsService.trackEvent({
+      userId: req.user!.id,
+      userRole: req.user!.role,
+      eventType: 'job_posted',
+      eventCategory: 'JOB',
+      targetId: newJob.id,
+      targetLabel: newJob.title,
+      idempotencyKey: `job-post:${newJob.id}`,
+    }).catch(() => {});
+    analyticsService.recordUserActivity({
+      userId: req.user!.id,
+      userRole: req.user!.role,
+      actorName: req.user!.fullName,
+      actionType: 'JOB_CREATED',
+      category: 'JOB',
+      title: `Posted job vacancy: ${newJob.title}`,
+      description: `${newJob.city || 'India'} • Status: ${initialStatus}`,
+      targetType: 'JobVacancy',
+      targetId: newJob.id,
+    }).catch(() => {});
 
     return res.status(201).json({
       success: true,

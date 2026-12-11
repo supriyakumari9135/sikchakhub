@@ -87,7 +87,9 @@ import { AdminFeedbackManager } from '../components/admin/AdminFeedbackManager';
 import { AdminBulkInstitutesManager } from '../components/admin/AdminBulkInstitutesManager';
 import { AdminBulkTeachersManager } from '../components/admin/AdminBulkTeachersManager';
 import { AdminWhatsAppMonitor } from '../components/admin/AdminWhatsAppMonitor';
+import { AdminAnalyticsMonitoring, AnalyticsViewType } from '../components/admin/AdminAnalyticsMonitoring';
 import { PostJobModal } from '../components/PostJobModal';
+import { Globe, Activity, History } from 'lucide-react';
 
 type AdminTab = 
   | 'DASHBOARD'
@@ -110,7 +112,15 @@ type AdminTab =
   | 'BULK_INSTITUTES'
   | 'BULK_TEACHERS'
   | 'WHATSAPP_LOGS'
-  | 'AUDIT_LOGS';
+  | 'AUDIT_LOGS'
+  | 'VISITOR_ANALYTICS'
+  | 'USER_ACTIVITY'
+  | 'VISITOR_HISTORY'
+  | 'REGISTRATION_ANALYTICS'
+  | 'TRAFFIC_SOURCES'
+  | 'PAGE_PERFORMANCE'
+  | 'LOGIN_HISTORY'
+  | 'SYSTEM_AUDIT_LOGS';
 
 export const AdminDashboard: React.FC = () => {
   const { user, token, logout, isLoading } = useAuth();
@@ -882,6 +892,19 @@ export const AdminDashboard: React.FC = () => {
         { id: 'CANDIDATE_GROUPS' as AdminTab, label: 'Candidate Shortlists / Groups', icon: Layers, count: candidateGroups.length },
         { id: 'JOBS' as AdminTab, label: 'Job Postings Moderation', icon: Briefcase, count: kpis.totalActiveVacancies },
         { id: 'APPLICATIONS' as AdminTab, label: 'Candidate Applications', icon: FileSpreadsheet, count: kpis.totalApplications },
+      ],
+    },
+    {
+      group: 'ANALYTICS & MONITORING',
+      items: [
+        { id: 'VISITOR_ANALYTICS' as AdminTab, label: 'Visitor Analytics', icon: TrendingUp },
+        { id: 'USER_ACTIVITY' as AdminTab, label: 'User Activity', icon: Activity },
+        { id: 'VISITOR_HISTORY' as AdminTab, label: 'Visitor History', icon: History },
+        { id: 'REGISTRATION_ANALYTICS' as AdminTab, label: 'Registration Analytics', icon: UserCheck },
+        { id: 'TRAFFIC_SOURCES' as AdminTab, label: 'Traffic Sources', icon: Globe },
+        { id: 'PAGE_PERFORMANCE' as AdminTab, label: 'Page Performance', icon: Eye },
+        { id: 'LOGIN_HISTORY' as AdminTab, label: 'Login & Session History', icon: Lock },
+        { id: 'SYSTEM_AUDIT_LOGS' as AdminTab, label: 'System Activity Logs', icon: ShieldCheck },
       ],
     },
     {
@@ -2881,6 +2904,19 @@ export const AdminDashboard: React.FC = () => {
               token={token}
               onFeedbackToast={(message, type) => showToast(message, type || 'success')}
             />
+          )}
+
+          {(
+            activeTab === 'VISITOR_ANALYTICS' ||
+            activeTab === 'USER_ACTIVITY' ||
+            activeTab === 'VISITOR_HISTORY' ||
+            activeTab === 'REGISTRATION_ANALYTICS' ||
+            activeTab === 'TRAFFIC_SOURCES' ||
+            activeTab === 'PAGE_PERFORMANCE' ||
+            activeTab === 'LOGIN_HISTORY' ||
+            activeTab === 'SYSTEM_AUDIT_LOGS'
+          ) && !isHrMode && (
+            <AdminAnalyticsMonitoring activeView={activeTab as AnalyticsViewType} />
           )}
 
           {/* ========================================================= */}

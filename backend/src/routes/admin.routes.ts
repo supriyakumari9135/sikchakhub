@@ -1993,6 +1993,11 @@ router.post('/cv-screening', authenticateJWT, requireRole(['ADMIN', 'HR']), asyn
         name: g.name,
       }));
 
+      const cleanDegree = (val: any) => {
+        const s = String(val || '').trim();
+        return s && !['na', 'n/a', 'none', 'null', '-', 'not mentioned'].includes(s.toLowerCase()) ? s : '';
+      };
+
       return {
         id: teacher.id,
         fullName: teacher.fullName,
@@ -2005,7 +2010,11 @@ router.post('/cv-screening', authenticateJWT, requireRole(['ADMIN', 'HR']), asyn
         preferredCities: prof.preferredCities || [],
         experienceYears: prof.experienceYears ?? 0,
         expectedSalaryLPA: prof.expectedSalaryLPA ?? 0,
-        highestQualification: prof.highestQualification || 'Graduate',
+        highestQualification:
+          cleanDegree(prof.pgDegree) ||
+          cleanDegree(prof.highestQualification) ||
+          cleanDegree(prof.ugDegree) ||
+          'Graduate',
         teachingLevels: prof.teachingLevels || [],
         subjects: prof.subjects || [],
         boardExperience: prof.boardExperience || [],
@@ -3651,10 +3660,15 @@ router.post('/bulk-teachers', authenticateJWT, requireRole(['ADMIN', 'HR']), asy
         .map((s) => s.trim())
         .filter(Boolean);
 
+      const cleanDegree = (val: any) => {
+        const s = String(val || '').trim();
+        return s && !['na', 'n/a', 'none', 'null', '-', 'not mentioned'].includes(s.toLowerCase()) ? s : '';
+      };
+
       const highestQual =
-        String(row.doctorateDegree || '').trim() ||
-        String(row.pgDegree || '').trim() ||
-        String(row.ugDegree || '').trim() ||
+        cleanDegree(row.pgDegree) ||
+        cleanDegree(row.ugDegree) ||
+        cleanDegree(row.doctorateDegree) ||
         'Graduate';
 
       const userId = `usr-tch-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;

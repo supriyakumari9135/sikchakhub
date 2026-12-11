@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, TeacherProfile, Institution, UserRole } from '@sikchakhub/shared-types';
 import { apiUrl } from '../config/api';
+import { getVisitorTrackingIds } from '../utils/analyticsTracker';
 
 export type PortalRole = 'TEACHER' | 'EMPLOYER' | 'ADMIN' | 'HR';
 
@@ -157,13 +158,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, pass: string, expectedRole?: PortalRole) => {
     try {
+      const { visitorId, sessionId } = getVisitorTrackingIds();
       const res = await fetch(apiUrl('/api/v1/auth/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
           email: email.trim().toLowerCase(), 
           password: pass,
-          expectedRole 
+          expectedRole,
+          visitorId,
+          sessionId,
         }),
       });
       const data = await res.json();
@@ -209,10 +213,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const register = async (formData: any) => {
     try {
+      const { visitorId, sessionId } = getVisitorTrackingIds();
       const res = await fetch(apiUrl('/api/v1/auth/register'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, visitorId, sessionId }),
       });
       const data = await res.json();
       if (data.success && data.token && data.user) {
@@ -226,6 +231,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
+    const { sessionId } = getVisitorTrackingIds();
+    const activeToken = token || localStorage.getItem('sikchakhub_token');
+    if (activeToken) {
+      fetch(apiUrl('/api/v1/auth/logout'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${activeToken}`,
+        },
+        body: JSON.stringify({ sessionId }),
+      }).catch(() => {});
+    }
     clearSession();
     navigate('/');
   };

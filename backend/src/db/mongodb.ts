@@ -233,21 +233,25 @@ InterviewSchema.index({ applicationId: 1 });
 InterviewSchema.index({ teacherId: 1, scheduledTime: 1 });
 InterviewSchema.index({ institutionId: 1, scheduledTime: 1 });
 
-// Audit Log Schema
+// Audit Log Schema (Append-only administrative & system activity logs)
 const AuditLogSchema = new mongoose.Schema({
   id: { type: String, required: true, unique: true },
   userId: { type: String },
   userEmail: { type: String },
-  action: { type: String, required: true },
-  resourceType: { type: String },
+  adminName: { type: String },
+  adminRole: { type: String },
+  action: { type: String, required: true, index: true },
+  resourceType: { type: String, index: true },
   resourceId: { type: String },
   ipAddress: { type: String },
   userAgent: { type: String },
+  result: { type: String, enum: ['SUCCESS', 'FAILED'], default: 'SUCCESS' },
   details: { type: mongoose.Schema.Types.Mixed, default: {} },
 }, { timestamps: true });
 
 AuditLogSchema.index({ createdAt: -1 });
 AuditLogSchema.index({ userId: 1, createdAt: -1 });
+AuditLogSchema.index({ action: 1, createdAt: -1 });
 
 // Master Data Schema
 const MasterDataSchema = new mongoose.Schema({
@@ -571,6 +575,190 @@ WhatsAppNotificationSchema.index({ createdAt: -1 });
 
 export const WhatsAppNotificationModel =
   mongoose.models.WhatsAppNotification || mongoose.model('WhatsAppNotification', WhatsAppNotificationSchema);
+
+// =========================================================================
+// VISITOR ANALYTICS, USER ACTIVITY & LOGIN/SESSION HISTORY SCHEMAS
+// =========================================================================
+
+// 1. Anonymous / Registered Visitor Profile Schema
+const VisitorSchema = new mongoose.Schema({
+  visitorId: { type: String, required: true, unique: true, index: true },
+  firstVisitAt: { type: Date, default: Date.now, index: true },
+  lastVisitAt: { type: Date, default: Date.now, index: true },
+  visitorType: { type: String, enum: ['NEW', 'RETURNING', 'REGISTERED'], default: 'NEW', index: true },
+  linkedUserId: { type: String, index: true },
+  linkedUserRole: { type: String, index: true },
+  consentGiven: { type: Boolean, default: true },
+  anonymized: { type: Boolean, default: false },
+  location: {
+    country: { type: String, default: 'Unknown', index: true },
+    state: { type: String, default: 'Unknown', index: true },
+    city: { type: String, default: 'Unknown', index: true },
+    isApproximate: { type: Boolean, default: true },
+  },
+  deviceType: { type: String, enum: ['DESKTOP', 'MOBILE', 'TABLET'], default: 'DESKTOP', index: true },
+  browser: { type: String, default: 'Other', index: true },
+  os: { type: String, default: 'Other', index: true },
+  landingPage: { type: String, default: '/' },
+  referrer: { type: String, default: '' },
+  trafficSource: {
+    type: String,
+    enum: ['DIRECT', 'ORGANIC_SEARCH', 'SOCIAL', 'REFERRAL', 'CAMPAIGN', 'OTHER'],
+    default: 'DIRECT',
+    index: true,
+  },
+  utmSource: { type: String, default: '' },
+  utmMedium: { type: String, default: '' },
+  utmCampaign: { type: String, default: '' },
+  totalSessions: { type: Number, default: 1 },
+  totalPageViews: { type: Number, default: 0 },
+  totalTimeSpentSeconds: { type: Number, default: 0 },
+  pagesVisited: { type: [String], default: [] },
+  registrationStatus: {
+    type: String,
+    enum: ['ANONYMOUS', 'STARTED', 'COMPLETED', 'VERIFIED'],
+    default: 'ANONYMOUS',
+    index: true,
+  },
+}, { timestamps: true });
+
+VisitorSchema.index({ lastVisitAt: -1, visitorType: 1 });
+VisitorSchema.index({ trafficSource: 1, firstVisitAt: -1 });
+
+// 2. Visitor Session Schema (30-min inactivity window)
+const VisitorSessionSchema = new mongoose.Schema({
+  sessionId: { type: String, required: true, unique: true, index: true },
+  visitorId: { type: String, required: true, index: true },
+  userId: { type: String, index: true },
+  userRole: { type: String, index: true },
+  startedAt: { type: Date, default: Date.now, index: true },
+  lastActivityAt: { type: Date, default: Date.now, index: true },
+  endedAt: { type: Date },
+  durationSeconds: { type: Number, default: 0 },
+  landingPage: { type: String, default: '/' },
+  exitPage: { type: String, default: '/' },
+  pageViewCount: { type: Number, default: 0 },
+  isBounce: { type: Boolean, default: true, index: true },
+  isActive: { type: Boolean, default: true, index: true },
+  deviceType: { type: String, enum: ['DESKTOP', 'MOBILE', 'TABLET'], default: 'DESKTOP' },
+  browser: { type: String, default: 'Other' },
+  os: { type: String, default: 'Other' },
+  trafficSource: {
+    type: String,
+    enum: ['DIRECT', 'ORGANIC_SEARCH', 'SOCIAL', 'REFERRAL', 'CAMPAIGN', 'OTHER'],
+    default: 'DIRECT',
+  },
+  utmSource: { type: String, default: '' },
+  utmMedium: { type: String, default: '' },
+  utmCampaign: { type: String, default: '' },
+  location: {
+    country: { type: String, default: 'Unknown' },
+    state: { type: String, default: 'Unknown' },
+    city: { type: String, default: 'Unknown' },
+  },
+}, { timestamps: true });
+
+VisitorSessionSchema.index({ visitorId: 1, startedAt: -1 });
+VisitorSessionSchema.index({ userId: 1, startedAt: -1 });
+VisitorSessionSchema.index({ lastActivityAt: -1, isActive: 1 });
+
+// 3. Page View Schema
+const PageViewSchema = new mongoose.Schema({
+  id: { type: String, required: true, unique: true },
+  visitorId: { type: String, required: true, index: true },
+  sessionId: { type: String, required: true, index: true },
+  userId: { type: String, index: true },
+  url: { type: String, required: true, index: true },
+  title: { type: String, default: '' },
+  referrer: { type: String, default: '' },
+  durationSeconds: { type: Number, default: 0 },
+  isExit: { type: Boolean, default: false, index: true },
+  deviceType: { type: String, enum: ['DESKTOP', 'MOBILE', 'TABLET'], default: 'DESKTOP' },
+  enteredAt: { type: Date, default: Date.now, index: true },
+  exitedAt: { type: Date },
+  dedupeKey: { type: String, index: true },
+}, { timestamps: true });
+
+PageViewSchema.index({ sessionId: 1, enteredAt: 1 });
+PageViewSchema.index({ url: 1, enteredAt: -1 });
+
+// 4. Granular Analytics Event Schema (Funnel & engagement events)
+const AnalyticsEventSchema = new mongoose.Schema({
+  id: { type: String, required: true, unique: true },
+  visitorId: { type: String, index: true },
+  sessionId: { type: String, index: true },
+  userId: { type: String, index: true },
+  userRole: { type: String, index: true },
+  eventType: { type: String, required: true, index: true },
+  eventCategory: { type: String, default: 'ENGAGEMENT', index: true },
+  pageUrl: { type: String, default: '' },
+  targetId: { type: String, index: true },
+  targetLabel: { type: String, default: '' },
+  metadata: { type: mongoose.Schema.Types.Mixed, default: {} },
+  idempotencyKey: { type: String, sparse: true },
+}, { timestamps: true });
+
+AnalyticsEventSchema.index({ eventType: 1, createdAt: -1 });
+AnalyticsEventSchema.index({ visitorId: 1, createdAt: 1 });
+AnalyticsEventSchema.index({ userId: 1, createdAt: -1 });
+AnalyticsEventSchema.index({ idempotencyKey: 1 }, { unique: true, sparse: true });
+
+// 5. Registered User Activity Timeline Schema
+const UserActivitySchema = new mongoose.Schema({
+  id: { type: String, required: true, unique: true },
+  userId: { type: String, required: true, index: true },
+  userRole: { type: String, required: true, index: true },
+  actorName: { type: String, default: '' },
+  actionType: { type: String, required: true, index: true },
+  category: { type: String, default: 'ACCOUNT', index: true },
+  title: { type: String, required: true },
+  description: { type: String, default: '' },
+  targetType: { type: String, default: '' },
+  targetId: { type: String, default: '' },
+  pageUrl: { type: String, default: '' },
+  metadata: { type: mongoose.Schema.Types.Mixed, default: {} },
+}, { timestamps: true });
+
+UserActivitySchema.index({ userId: 1, createdAt: -1 });
+UserActivitySchema.index({ actionType: 1, createdAt: -1 });
+UserActivitySchema.index({ userRole: 1, createdAt: -1 });
+
+// 6. Login & Session Security History Schema
+const LoginHistorySchema = new mongoose.Schema({
+  id: { type: String, required: true, unique: true },
+  userId: { type: String, index: true },
+  userName: { type: String, default: '' },
+  userEmail: { type: String, required: true, index: true },
+  userRole: { type: String, default: 'UNKNOWN', index: true },
+  loginAt: { type: Date, default: Date.now, index: true },
+  logoutAt: { type: Date },
+  sessionDurationSeconds: { type: Number, default: 0 },
+  sessionId: { type: String, index: true },
+  deviceType: { type: String, enum: ['DESKTOP', 'MOBILE', 'TABLET'], default: 'DESKTOP', index: true },
+  browser: { type: String, default: 'Other' },
+  os: { type: String, default: 'Other' },
+  location: {
+    country: { type: String, default: 'Unknown' },
+    state: { type: String, default: 'Unknown' },
+    city: { type: String, default: 'Unknown' },
+  },
+  ipAddress: { type: String, default: '0.0.0.0', index: true },
+  result: { type: String, enum: ['SUCCESS', 'FAILED'], required: true, index: true },
+  failureReason: { type: String, default: '' },
+  sessionStatus: { type: String, enum: ['ACTIVE', 'ENDED', 'EXPIRED', 'FAILED'], default: 'ACTIVE', index: true },
+  isSuspicious: { type: Boolean, default: false, index: true },
+}, { timestamps: true });
+
+LoginHistorySchema.index({ result: 1, loginAt: -1 });
+LoginHistorySchema.index({ userId: 1, loginAt: -1 });
+LoginHistorySchema.index({ isSuspicious: 1, loginAt: -1 });
+
+export const VisitorModel = mongoose.models.Visitor || mongoose.model('Visitor', VisitorSchema);
+export const VisitorSessionModel = mongoose.models.VisitorSession || mongoose.model('VisitorSession', VisitorSessionSchema);
+export const PageViewModel = mongoose.models.PageView || mongoose.model('PageView', PageViewSchema);
+export const AnalyticsEventModel = mongoose.models.AnalyticsEvent || mongoose.model('AnalyticsEvent', AnalyticsEventSchema);
+export const UserActivityModel = mongoose.models.UserActivity || mongoose.model('UserActivity', UserActivitySchema);
+export const LoginHistoryModel = mongoose.models.LoginHistory || mongoose.model('LoginHistory', LoginHistorySchema);
 
 export async function getGlobalFreeApplicantLimit(): Promise<number> {
   try {

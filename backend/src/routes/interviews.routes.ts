@@ -10,6 +10,7 @@ import {
   getGlobalFreeApplicantLimit
 } from '../db/mongodb';
 import { authenticateJWT, requireRole, requireVerifiedAccount } from '../middleware/authMiddleware';
+import { analyticsService } from '../services/analyticsService';
 import { logAuditEvent } from '../middleware/auditLogger';
 import { ScheduleInterviewSchema } from '../validation';
 
@@ -130,6 +131,24 @@ router.post('/', authenticateJWT, requireVerifiedAccount, requireRole(['EMPLOYER
       type: interviewType,
       scheduledTime,
     });
+    analyticsService.trackEvent({
+      userId: req.user!.id,
+      userRole: req.user!.role,
+      eventType: 'interview_scheduled',
+      eventCategory: 'INTERVIEW',
+      targetId: newInterview.id,
+      idempotencyKey: `iv:${newInterview.id}`,
+    }).catch(() => {});
+    analyticsService.recordUserActivity({
+      userId: app.teacherId,
+      userRole: 'TEACHER',
+      actionType: 'INTERVIEW_SCHEDULED',
+      category: 'INTERVIEW',
+      title: `Interview scheduled (${interviewType})`,
+      description: `Scheduled time: ${scheduledTime}`,
+      targetType: 'Interview',
+      targetId: newInterview.id,
+    }).catch(() => {});
 
     return res.status(201).json({
       success: true,

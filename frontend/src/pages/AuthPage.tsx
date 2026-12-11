@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useAuth, PortalRole } from "../context/AuthContext";
+import { trackAnalyticsEvent, getVisitorTrackingIds } from "../utils/analyticsTracker";
 import {
   Mail,
   Lock,
@@ -525,6 +526,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    const { sessionId } = getVisitorTrackingIds();
+    trackAnalyticsEvent("signup_started", {
+      eventCategory: "REGISTRATION",
+      pageUrl: "/signup",
+      userRole: selectedPortal === "EMPLOYER" ? "EMPLOYER" : "TEACHER",
+      idempotencyKey: `reg-start:${sessionId}:${selectedPortal}`,
+    });
 
     // COMPULSORY VALIDATIONS FOR JOB SEEKER
     if (selectedPortal === "TEACHER") {

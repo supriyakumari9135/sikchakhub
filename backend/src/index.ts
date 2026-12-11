@@ -17,6 +17,7 @@ import notificationRoutes from './routes/notifications.routes';
 import subscriptionRoutes from './routes/subscriptions.routes';
 import feedbackRoutes from './routes/feedback.routes';
 import whatsappRoutes from './routes/whatsapp.routes';
+import analyticsRoutes from './routes/analytics.routes';
 import { validateGreenTickConfig } from './config/greentick';
 import { whatsappService } from './services/whatsappService';
 import { connectMongoDB, TeacherProfileModel, JobApplicationModel } from './db/mongodb';
@@ -253,6 +254,7 @@ app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/subscriptions', subscriptionRoutes);
 app.use('/api/v1/feedback', feedbackRoutes);
 app.use('/api/v1/whatsapp', whatsappRoutes);
+app.use('/api/v1/analytics', analyticsRoutes);
 
 if (process.env.NODE_ENV !== 'test') {
   validateGreenTickConfig();

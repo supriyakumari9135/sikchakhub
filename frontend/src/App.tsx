@@ -1,9 +1,11 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { PrivacyConsentBanner } from './components/PrivacyConsentBanner';
 import { useAuth } from './context/AuthContext';
+import { trackPageView, sendSessionHeartbeat } from './utils/analyticsTracker';
 
 // Optimized route-level code splitting via React.lazy
 const HomePage = React.lazy(() => import('./pages/HomePage').then(m => ({ default: m.HomePage })));
@@ -92,6 +94,20 @@ export const App: React.FC = () => {
   const { user } = useAuth();
   const location = useLocation();
 
+  // First-party analytics page-view tracking and session duration heartbeat
+  useEffect(() => {
+    trackPageView(location.pathname, document.title);
+    const interval = window.setInterval(() => {
+      sendSessionHeartbeat(location.pathname, 30, false);
+    }, 30000);
+    const handleUnload = () => sendSessionHeartbeat(location.pathname, 5, true);
+    window.addEventListener('beforeunload', handleUnload);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('beforeunload', handleUnload);
+    };
+  }, [location.pathname]);
+
   // Hide upper navbar and footer exclusively on Super Admin & HR governance console and OTP page
   const hideNavbarAndFooter = 
     user?.role === 'ADMIN' || 
@@ -141,6 +157,7 @@ export const App: React.FC = () => {
       </ErrorBoundary>
     </main>
       {!hideNavbarAndFooter && <Footer />}
+      {!location.pathname.startsWith('/admin-dashboard') && <PrivacyConsentBanner />}
     </div>
   );
 };

@@ -5,11 +5,12 @@ import path from 'path';
 import fs from 'fs';
 import { dbStore } from '../db/store';
 import { UserModel, TeacherProfileModel, InstitutionModel, JobApplicationModel } from '../db/mongodb';
-import { authenticateJWT, requireRole } from '../middleware/authMiddleware';
+import { authenticateJWT, optionalJWT, requireRole } from '../middleware/authMiddleware';
 import { logAuditEvent } from '../middleware/auditLogger';
 import { RegisterSchema, LoginSchema } from '../validation';
 import { otpService } from '../services/otpService';
 import { whatsappService } from '../services/whatsappService';
+import { analyticsService } from '../services/analyticsService';
 import { getResumesDir } from '../utils/paths';
 
 const router = Router();
@@ -434,6 +435,30 @@ router.post('/register', async (req: Request, res: Response) => {
     const token = generateToken(newUserDoc);
     logAuditEvent(req, 'USER_REGISTERED', 'User', userId, { email: normalizedEmail, role });
 
+    // Record visitor conversion & registration analytics asynchronously
+    (async () => {
+      await analyticsService.linkVisitorToUser(req.body?.visitorId, userId, role);
+      await analyticsService.trackEvent({
+        visitorId: req.body?.visitorId,
+        sessionId: req.body?.sessionId,
+        userId,
+        userRole: role,
+        eventType: 'signup_completed',
+        eventCategory: 'REGISTRATION',
+        pageUrl: '/signup',
+        idempotencyKey: `signup:${userId}`,
+      });
+      await analyticsService.recordUserActivity({
+        userId,
+        userRole: role,
+        actorName: newUserDoc.fullName,
+        actionType: 'ACCOUNT_CREATED',
+        category: 'ACCOUNT',
+        title: `${role} account registered`,
+        description: `Registered via SikshaHub portal`,
+      });
+    })().catch(() => {});
+
     // Trigger GreenTick WhatsApp registration welcome notification (Job Seeker / Teacher only, after DB save)
     if (role === 'TEACHER') {
       whatsappService
@@ -501,22 +526,63 @@ router.post('/login', async (req: Request, res: Response) => {
     }
 
     if (!user) {
+      analyticsService.recordLoginAttempt({
+        userEmail: normalizedEmail,
+        result: 'FAILED',
+        failureReason: 'Account not found',
+        req,
+      }).catch(() => {});
       return res.status(401).json({ success: false, message: 'Invalid email or password credentials.' });
     }
 
     // 2. Real Password Verification using bcryptjs
     const storedHash = user.passwordHash || (dbStore.getUserByEmail(normalizedEmail) as any)?.passwordHash;
     if (!storedHash) {
+      analyticsService.recordLoginAttempt({
+        userId: user.id,
+        userName: user.fullName,
+        userEmail: normalizedEmail,
+        userRole: user.role,
+        result: 'FAILED',
+        failureReason: 'Missing credentials',
+        req,
+      }).catch(() => {});
       return res.status(401).json({ success: false, message: 'Invalid email or password credentials.' });
     }
 
     const passwordMatches = bcryptjs.compareSync(password, storedHash);
     if (!passwordMatches) {
+      analyticsService.recordLoginAttempt({
+        userId: user.id,
+        userName: user.fullName,
+        userEmail: normalizedEmail,
+        userRole: user.role,
+        result: 'FAILED',
+        failureReason: 'Invalid password',
+        req,
+      }).catch(() => {});
+      analyticsService.trackEvent({
+        visitorId: req.body?.visitorId,
+        userId: user.id,
+        userRole: user.role,
+        eventType: 'login_failed',
+        eventCategory: 'AUTH',
+        pageUrl: '/login',
+      }).catch(() => {});
       return res.status(401).json({ success: false, message: 'Invalid email or password credentials.' });
     }
 
     // 2.3 Account Active & Blocked Status Check
     if (user.status === 'DEACTIVATED' || user.status === 'SUSPENDED' || user.status === 'BLOCKED' || user.isBlocked) {
+      analyticsService.recordLoginAttempt({
+        userId: user.id,
+        userName: user.fullName,
+        userEmail: normalizedEmail,
+        userRole: user.role,
+        result: 'FAILED',
+        failureReason: `Account ${user.status || 'BLOCKED'}`,
+        req,
+      }).catch(() => {});
       return res.status(403).json({
         success: false,
         message: `Your account has been ${user.isBlocked || user.status === 'BLOCKED' ? 'blocked' : 'suspended'} by the Super Administrator.${user.blockReason ? ` Reason: ${user.blockReason}` : ''} Please contact management at support@sikchakhub.ai.`,
@@ -575,6 +641,40 @@ router.post('/login', async (req: Request, res: Response) => {
 
     const token = generateToken(user);
     logAuditEvent(req, 'USER_LOGIN', 'User', user.id, { email: normalizedEmail });
+
+    (async () => {
+      await analyticsService.recordLoginAttempt({
+        userId: user.id,
+        userName: user.fullName,
+        userEmail: normalizedEmail,
+        userRole: user.role,
+        result: 'SUCCESS',
+        sessionId: req.body?.sessionId,
+        req,
+      });
+      await analyticsService.linkVisitorToUser(req.body?.visitorId, user.id, user.role);
+      await analyticsService.trackEvent({
+        visitorId: req.body?.visitorId,
+        sessionId: req.body?.sessionId,
+        userId: user.id,
+        userRole: user.role,
+        eventType: 'login_success',
+        eventCategory: 'AUTH',
+        pageUrl: '/login',
+      });
+      if (user.role === 'ADMIN' || user.role === 'HR') {
+        await analyticsService.recordAdminAudit({
+          req,
+          adminId: user.id,
+          adminName: user.fullName,
+          adminEmail: user.email,
+          adminRole: user.role,
+          action: `${user.role}_LOGIN`,
+          resourceType: 'Session',
+          resourceId: user.id,
+        });
+      }
+    })().catch(() => {});
 
     return res.json({
       success: true,
@@ -1097,6 +1197,21 @@ router.post('/otp/verify-email', authenticateJWT, async (req: Request, res: Resp
       const statusCode = result.message.includes('temporarily blocked') ? 429 : 400;
       return res.status(statusCode).json(result);
     }
+    analyticsService.trackEvent({
+      userId,
+      userRole: req.user!.role,
+      eventType: 'email_verified',
+      eventCategory: 'VERIFICATION',
+      idempotencyKey: `email-ver:${userId}`,
+    }).catch(() => {});
+    analyticsService.recordUserActivity({
+      userId,
+      userRole: req.user!.role,
+      actorName: req.user!.fullName,
+      actionType: 'EMAIL_VERIFIED',
+      category: 'VERIFICATION',
+      title: 'Email address verified via OTP',
+    }).catch(() => {});
     return res.json(result);
   } catch (err: any) {
     console.error('verify-email error:', err);
@@ -1149,11 +1264,46 @@ router.post('/otp/verify-phone', authenticateJWT, async (req: Request, res: Resp
       const statusCode = result.message.includes('temporarily blocked') ? 429 : 400;
       return res.status(statusCode).json(result);
     }
+    analyticsService.trackEvent({
+      userId,
+      userRole: req.user!.role,
+      eventType: 'phone_verified',
+      eventCategory: 'VERIFICATION',
+      idempotencyKey: `phone-ver:${userId}`,
+    }).catch(() => {});
+    analyticsService.recordUserActivity({
+      userId,
+      userRole: req.user!.role,
+      actorName: req.user!.fullName,
+      actionType: 'MOBILE_VERIFIED',
+      category: 'VERIFICATION',
+      title: 'Mobile number verified via SMS OTP',
+    }).catch(() => {});
     return res.json(result);
   } catch (err: any) {
     console.error('verify-phone error:', err);
     return res.status(500).json({ success: false, message: 'Failed to verify mobile number.' });
   }
+});
+
+// POST /api/v1/auth/logout
+router.post('/logout', optionalJWT, async (req: Request, res: Response) => {
+  if (req.user?.id) {
+    await analyticsService.recordLogout({
+      userId: req.user.id,
+      userRole: req.user.role,
+      sessionId: typeof req.body?.sessionId === 'string' ? req.body.sessionId : undefined,
+    });
+    if (req.user.role === 'ADMIN' || req.user.role === 'HR') {
+      await analyticsService.recordAdminAudit({
+        req,
+        action: `${req.user.role}_LOGOUT`,
+        resourceType: 'Session',
+        resourceId: req.user.id,
+      });
+    }
+  }
+  return res.json({ success: true });
 });
 
 // GET /api/v1/auth/otp/status
