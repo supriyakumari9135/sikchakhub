@@ -297,31 +297,42 @@ export class AnalyticsService {
 
     if (!visitor) {
       isNewVisitor = true;
-      visitor = await VisitorModel.create({
-        visitorId,
-        firstVisitAt: now,
-        lastVisitAt: now,
-        visitorType: params.userId ? 'REGISTERED' : 'NEW',
-        linkedUserId: params.userId || undefined,
-        linkedUserRole: params.userRole || undefined,
-        consentGiven: params.consentGiven !== false,
-        location,
-        deviceType: ua.deviceType,
-        browser: ua.browser,
-        os: ua.os,
-        landingPage: params.landingPage || '/',
-        referrer: (params.referrer || '').slice(0, 300),
-        trafficSource,
-        utmSource: (params.utmSource || '').slice(0, 120),
-        utmMedium: (params.utmMedium || '').slice(0, 120),
-        utmCampaign: (params.utmCampaign || '').slice(0, 120),
-        totalSessions: 1,
-        totalPageViews: 0,
-        totalTimeSpentSeconds: 0,
-        pagesVisited: params.landingPage ? [params.landingPage] : [],
-        registrationStatus: params.userId ? 'COMPLETED' : 'ANONYMOUS',
-      });
-    } else {
+      try {
+        visitor = await VisitorModel.create({
+          visitorId,
+          firstVisitAt: now,
+          lastVisitAt: now,
+          visitorType: params.userId ? 'REGISTERED' : 'NEW',
+          linkedUserId: params.userId || undefined,
+          linkedUserRole: params.userRole || undefined,
+          consentGiven: params.consentGiven !== false,
+          location,
+          deviceType: ua.deviceType,
+          browser: ua.browser,
+          os: ua.os,
+          landingPage: params.landingPage || '/',
+          referrer: (params.referrer || '').slice(0, 300),
+          trafficSource,
+          utmSource: (params.utmSource || '').slice(0, 120),
+          utmMedium: (params.utmMedium || '').slice(0, 120),
+          utmCampaign: (params.utmCampaign || '').slice(0, 120),
+          totalSessions: 1,
+          totalPageViews: 0,
+          totalTimeSpentSeconds: 0,
+          pagesVisited: params.landingPage ? [params.landingPage] : [],
+          registrationStatus: params.userId ? 'COMPLETED' : 'ANONYMOUS',
+        });
+      } catch (err: any) {
+        if (err?.code === 11000) {
+          isNewVisitor = false;
+          visitor = await VisitorModel.findOne({ visitorId });
+        } else {
+          throw err;
+        }
+      }
+    }
+
+    if (!isNewVisitor && visitor) {
       const update: Record<string, any> = {
         lastVisitAt: now,
         deviceType: ua.deviceType,
@@ -364,8 +375,8 @@ export class AnalyticsService {
       session = await VisitorSessionModel.create({
         sessionId: newSessionId,
         visitorId,
-        userId: params.userId || visitor.linkedUserId || undefined,
-        userRole: params.userRole || visitor.linkedUserRole || undefined,
+        userId: params.userId || visitor?.linkedUserId || undefined,
+        userRole: params.userRole || visitor?.linkedUserRole || undefined,
         startedAt: now,
         lastActivityAt: now,
         durationSeconds: 0,

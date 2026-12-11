@@ -102,47 +102,62 @@ function parseQueryFilters(req: Request): AnalyticsFilterParams {
 // =========================================================================
 
 router.post('/track/pageview', trackingRateLimiter, optionalJWT, async (req: Request, res: Response) => {
-  const parsed = pageViewSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ success: false, message: 'Invalid page view payload.' });
+  try {
+    const parsed = pageViewSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ success: false, message: 'Invalid page view payload.' });
+    }
+    const result = await analyticsService.trackPageView({
+      ...parsed.data,
+      userId: req.user?.id,
+      userRole: req.user?.role,
+      req,
+    });
+    return res.json({ success: true, data: result });
+  } catch (err: any) {
+    console.warn('[Analytics] track/pageview notice:', err?.message);
+    return res.status(200).json({ success: false, message: 'Analytics tracking deferred.' });
   }
-  const result = await analyticsService.trackPageView({
-    ...parsed.data,
-    userId: req.user?.id,
-    userRole: req.user?.role,
-    req,
-  });
-  return res.json({ success: true, data: result });
 });
 
 router.post('/track/event', trackingRateLimiter, optionalJWT, async (req: Request, res: Response) => {
-  const parsed = eventSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ success: false, message: 'Invalid analytics event payload.' });
+  try {
+    const parsed = eventSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ success: false, message: 'Invalid analytics event payload.' });
+    }
+    const ev = await analyticsService.trackEvent({
+      visitorId: parsed.data.visitorId,
+      sessionId: parsed.data.sessionId,
+      userId: req.user?.id,
+      userRole: req.user?.role || parsed.data.userRole,
+      eventType: parsed.data.eventType,
+      eventCategory: parsed.data.eventCategory,
+      pageUrl: parsed.data.pageUrl,
+      targetId: parsed.data.targetId,
+      targetLabel: parsed.data.targetLabel,
+      metadata: parsed.data.metadata,
+      idempotencyKey: parsed.data.idempotencyKey,
+    });
+    return res.json({ success: true, recorded: Boolean(ev) });
+  } catch (err: any) {
+    console.warn('[Analytics] track/event notice:', err?.message);
+    return res.status(200).json({ success: false, recorded: false });
   }
-  const ev = await analyticsService.trackEvent({
-    visitorId: parsed.data.visitorId,
-    sessionId: parsed.data.sessionId,
-    userId: req.user?.id,
-    userRole: req.user?.role || parsed.data.userRole,
-    eventType: parsed.data.eventType,
-    eventCategory: parsed.data.eventCategory,
-    pageUrl: parsed.data.pageUrl,
-    targetId: parsed.data.targetId,
-    targetLabel: parsed.data.targetLabel,
-    metadata: parsed.data.metadata,
-    idempotencyKey: parsed.data.idempotencyKey,
-  });
-  return res.json({ success: true, recorded: Boolean(ev) });
 });
 
 router.post('/track/heartbeat', trackingRateLimiter, async (req: Request, res: Response) => {
-  const parsed = heartbeatSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ success: false, message: 'Invalid heartbeat payload.' });
+  try {
+    const parsed = heartbeatSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ success: false, message: 'Invalid heartbeat payload.' });
+    }
+    await analyticsService.trackSessionHeartbeat(parsed.data);
+    return res.json({ success: true });
+  } catch (err: any) {
+    console.warn('[Analytics] track/heartbeat notice:', err?.message);
+    return res.status(200).json({ success: false });
   }
-  await analyticsService.trackSessionHeartbeat(parsed.data);
-  return res.json({ success: true });
 });
 
 router.post('/consent', trackingRateLimiter, optionalJWT, async (req: Request, res: Response) => {
