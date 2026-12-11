@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Users,
@@ -149,6 +149,12 @@ export const AdminAnalyticsMonitoring: React.FC<{ activeView: AnalyticsViewType 
 
   const [selectedVisitorId, setSelectedVisitorId] = useState<string | null>(null);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+
+  // Reset pagination & search whenever switching between analytics tabs so tables never land on empty pages
+  useEffect(() => {
+    setPage(1);
+    setSearch('');
+  }, [activeView]);
 
   const buildQs = (extra: Record<string, any> = {}) => {
     const params = new URLSearchParams({
@@ -521,16 +527,29 @@ export const AdminAnalyticsMonitoring: React.FC<{ activeView: AnalyticsViewType 
           {d?.growthSeries?.length ? (
             <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={d.growthSeries}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip />
-                  <Legend wrapperStyle={{ fontSize: '12px' }} />
-                  <Line type="monotone" dataKey="uniqueVisitors" name="Unique Visitors" stroke="#2563eb" strokeWidth={2} />
-                  <Line type="monotone" dataKey="returningVisitors" name="Returning Visitors" stroke="#f97316" strokeWidth={2} />
-                  <Line type="monotone" dataKey="pageViews" name="Page Views" stroke="#10b981" strokeWidth={2} />
-                </LineChart>
+                {d.growthSeries.length <= 2 ? (
+                  <BarChart data={d.growthSeries}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                    <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                    <YAxis tick={{ fontSize: 11 }} />
+                    <Tooltip />
+                    <Legend wrapperStyle={{ fontSize: '12px' }} />
+                    <Bar dataKey="uniqueVisitors" name="Unique Visitors" fill="#2563eb" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="returningVisitors" name="Returning Visitors" fill="#f97316" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="pageViews" name="Page Views" fill="#10b981" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                ) : (
+                  <LineChart data={d.growthSeries}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                    <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                    <YAxis tick={{ fontSize: 11 }} />
+                    <Tooltip />
+                    <Legend wrapperStyle={{ fontSize: '12px' }} />
+                    <Line type="monotone" dataKey="uniqueVisitors" name="Unique Visitors" stroke="#2563eb" strokeWidth={2} />
+                    <Line type="monotone" dataKey="returningVisitors" name="Returning Visitors" stroke="#f97316" strokeWidth={2} />
+                    <Line type="monotone" dataKey="pageViews" name="Page Views" stroke="#10b981" strokeWidth={2} />
+                  </LineChart>
+                )}
               </ResponsiveContainer>
             </div>
           ) : (

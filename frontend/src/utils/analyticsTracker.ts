@@ -71,39 +71,61 @@ function getAuthHeader(): Record<string, string> {
   }
 }
 
+let lastPageTrackKey = '';
+let lastPageTrackAt = 0;
+let pageTrackInFlight: Promise<void> | null = null;
+
 export async function trackPageView(url: string, title?: string): Promise<void> {
   if (getAnalyticsConsent() === 'declined') return;
   if (url.startsWith('/admin-dashboard')) return; // Admin console actions are logged via AuditLog
 
-  const { visitorId, sessionId } = getVisitorTrackingIds();
-  const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
-
-  try {
-    const res = await fetch(apiUrl('/api/v1/analytics/track/pageview'), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeader(),
-      },
-      body: JSON.stringify({
-        visitorId,
-        sessionId,
-        url,
-        title: title || (typeof document !== 'undefined' ? document.title : url),
-        referrer: typeof document !== 'undefined' ? document.referrer : '',
-        utmSource: params.get('utm_source') || undefined,
-        utmMedium: params.get('utm_medium') || undefined,
-        utmCampaign: params.get('utm_campaign') || undefined,
-        consentGiven: getAnalyticsConsent() !== 'declined',
-      }),
-    });
-    const data = await res.json().catch(() => null);
-    if (data?.success && data?.data?.sessionId) {
-      sessionStorage.setItem(SESSION_STORAGE_KEY, data.data.sessionId);
-    }
-  } catch {
-    // Non-blocking analytics failure
+  const normalizedUrl = url.split('?')[0] || '/';
+  const now = Date.now();
+  if (normalizedUrl === lastPageTrackKey && now - lastPageTrackAt < 2000) {
+    return;
   }
+  lastPageTrackKey = normalizedUrl;
+  lastPageTrackAt = now;
+
+  if (pageTrackInFlight) {
+    await pageTrackInFlight.catch(() => {});
+  }
+
+  const run = (async () => {
+    const { visitorId, sessionId } = getVisitorTrackingIds();
+    const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
+
+    try {
+      const res = await fetch(apiUrl('/api/v1/analytics/track/pageview'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeader(),
+        },
+        body: JSON.stringify({
+          visitorId,
+          sessionId,
+          url: normalizedUrl,
+          title: title || (typeof document !== 'undefined' ? document.title : normalizedUrl),
+          referrer: typeof document !== 'undefined' ? document.referrer : '',
+          utmSource: params.get('utm_source') || undefined,
+          utmMedium: params.get('utm_medium') || undefined,
+          utmCampaign: params.get('utm_campaign') || undefined,
+          consentGiven: getAnalyticsConsent() !== 'declined',
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (data?.success && data?.data?.sessionId) {
+        sessionStorage.setItem(SESSION_STORAGE_KEY, data.data.sessionId);
+      }
+    } catch {
+      // Non-blocking analytics failure
+    }
+  })();
+
+  pageTrackInFlight = run;
+  await run;
+  if (pageTrackInFlight === run) pageTrackInFlight = null;
 }
 
 export async function trackAnalyticsEvent(

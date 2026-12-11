@@ -42,6 +42,7 @@ const UserSchema = new mongoose.Schema({
   phoneVerified: { type: Boolean, default: false },
   emailVerifiedAt: { type: Date },
   phoneVerifiedAt: { type: Date },
+  lastLoginAt: { type: Date },
   passwordChangedAt: { type: Date },
 }, { timestamps: true });
 

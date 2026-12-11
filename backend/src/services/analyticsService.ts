@@ -133,18 +133,20 @@ export function extractApproximateLocation(req?: Request): {
   isApproximate: boolean;
 } {
   if (!req) {
-    return { country: 'India', state: 'Unknown', city: 'Unknown', isApproximate: true };
+    return { country: 'India', state: 'Direct', city: 'Direct', isApproximate: true };
   }
   const h = req.headers;
+  const ip = extractClientIp(req);
+  const isLocal = ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1' || ip.startsWith('192.168.') || ip.startsWith('10.');
   const country =
     String(h['cf-ipcountry'] || h['x-vercel-ip-country'] || h['x-geo-country'] || '').trim() ||
     'India';
   const state =
     String(h['x-vercel-ip-country-region'] || h['x-geo-state'] || h['cf-region'] || '').trim() ||
-    'Unknown';
+    (isLocal ? 'Localhost' : 'India');
   const city =
     String(h['x-vercel-ip-city'] || h['x-geo-city'] || h['cf-ipcity'] || '').trim() ||
-    'Unknown';
+    (isLocal ? 'Localhost' : 'Direct IP');
   return { country, state, city, isApproximate: true };
 }
 
@@ -371,52 +373,76 @@ export class AnalyticsService {
           { $set: { isActive: false, endedAt: session.lastActivityAt } }
         );
       }
-      const newSessionId = this.generateSessionId();
-      session = await VisitorSessionModel.create({
-        sessionId: newSessionId,
-        visitorId,
-        userId: params.userId || visitor?.linkedUserId || undefined,
-        userRole: params.userRole || visitor?.linkedUserRole || undefined,
-        startedAt: now,
-        lastActivityAt: now,
-        durationSeconds: 0,
-        landingPage: params.landingPage || '/',
-        exitPage: params.landingPage || '/',
-        pageViewCount: 0,
-        isBounce: true,
-        isActive: true,
-        deviceType: ua.deviceType,
-        browser: ua.browser,
-        os: ua.os,
-        trafficSource,
-        utmSource: (params.utmSource || '').slice(0, 120),
-        utmMedium: (params.utmMedium || '').slice(0, 120),
-        utmCampaign: (params.utmCampaign || '').slice(0, 120),
-        location,
-      });
+      const candidateSessionId =
+        !session && params.requestedSessionId && params.requestedSessionId.startsWith('sess_')
+          ? params.requestedSessionId
+          : this.generateSessionId();
 
-      if (!isNewVisitor) {
+      let createdFreshSession = false;
+      try {
+        session = await VisitorSessionModel.create({
+          sessionId: candidateSessionId,
+          visitorId,
+          userId: params.userId || visitor?.linkedUserId || undefined,
+          userRole: params.userRole || visitor?.linkedUserRole || undefined,
+          startedAt: now,
+          lastActivityAt: now,
+          durationSeconds: 0,
+          landingPage: params.landingPage || '/',
+          exitPage: params.landingPage || '/',
+          pageViewCount: 0,
+          isBounce: true,
+          isActive: true,
+          deviceType: ua.deviceType,
+          browser: ua.browser,
+          os: ua.os,
+          trafficSource,
+          utmSource: (params.utmSource || '').slice(0, 120),
+          utmMedium: (params.utmMedium || '').slice(0, 120),
+          utmCampaign: (params.utmCampaign || '').slice(0, 120),
+          location,
+        });
+        createdFreshSession = true;
+      } catch (err: any) {
+        if (err?.code === 11000) {
+          session = await VisitorSessionModel.findOne({ sessionId: candidateSessionId });
+        } else {
+          throw err;
+        }
+      }
+
+      if (createdFreshSession && !isNewVisitor && visitor) {
+        const msSinceFirst = now.getTime() - new Date(visitor.firstVisitAt).getTime();
+        const isReturningVisit = msSinceFirst >= SESSION_TIMEOUT_MS;
         await VisitorModel.updateOne(
           { visitorId },
           {
             $inc: { totalSessions: 1 },
             $set: {
-              visitorType: visitor.linkedUserId || params.userId ? 'REGISTERED' : 'RETURNING',
+              visitorType:
+                visitor.linkedUserId || params.userId
+                  ? 'REGISTERED'
+                  : isReturningVisit
+                  ? 'RETURNING'
+                  : 'NEW',
             },
           }
         );
       }
 
-      await this.trackEvent({
-        visitorId,
-        sessionId: newSessionId,
-        userId: params.userId,
-        userRole: params.userRole,
-        eventType: 'session_start',
-        eventCategory: 'SESSION',
-        pageUrl: params.landingPage || '/',
-        metadata: { trafficSource, deviceType: ua.deviceType },
-      });
+      if (createdFreshSession) {
+        await this.trackEvent({
+          visitorId,
+          sessionId: candidateSessionId,
+          userId: params.userId,
+          userRole: params.userRole,
+          eventType: 'session_start',
+          eventCategory: 'SESSION',
+          pageUrl: params.landingPage || '/',
+          metadata: { trafficSource, deviceType: ua.deviceType },
+          idempotencyKey: `sess-start:${candidateSessionId}`,
+        });
+      }
     }
 
     return { visitorId, sessionId: session.sessionId, isNewVisitor };
@@ -541,7 +567,16 @@ export class AnalyticsService {
       sessionId: params.sessionId,
       visitorId: params.visitorId,
     }).lean();
-    if (!sessionDoc) return;
+    if (!sessionDoc || !sessionDoc.isActive) return;
+
+    const inactiveMs = now.getTime() - new Date(sessionDoc.lastActivityAt).getTime();
+    if (inactiveMs > SESSION_TIMEOUT_MS) {
+      await VisitorSessionModel.updateOne(
+        { sessionId: params.sessionId },
+        { $set: { isActive: false, endedAt: sessionDoc.lastActivityAt } }
+      );
+      return;
+    }
 
     const totalSessDur = Math.min(
       14400,
@@ -954,22 +989,31 @@ export class AnalyticsService {
       ]),
       UserModel.countDocuments({
         role: { $in: ['TEACHER', 'EMPLOYER'] },
+        importedByAdmin: { $ne: true },
         createdAt: { $gte: start, $lte: end },
       }),
       UserModel.countDocuments({
         role: { $in: ['TEACHER', 'EMPLOYER'] },
+        importedByAdmin: { $ne: true },
         createdAt: { $gte: prevStart, $lte: prevEnd },
       }),
       UserModel.countDocuments({ role: { $in: ['TEACHER', 'EMPLOYER'] } }),
     ]);
 
-    const uniqueVisitors = uniqueVisitorIds.length;
-    const prevUniqueVisitors = prevUniqueVisitorIds.length;
     const totalVisitors = await VisitorModel.countDocuments({
       lastVisitAt: { $gte: start, $lte: end },
     });
     const prevTotalVisitors = await VisitorModel.countDocuments({
       lastVisitAt: { $gte: prevStart, $lte: prevEnd },
+    });
+    const uniqueVisitors = Math.max(uniqueVisitorIds.length, totalVisitors);
+    const prevUniqueVisitors = Math.max(prevUniqueVisitorIds.length, prevTotalVisitors);
+    const convertedVisitorsCount = await VisitorModel.countDocuments({
+      lastVisitAt: { $gte: start, $lte: end },
+      $or: [
+        { linkedUserId: { $exists: true, $ne: null } },
+        { registrationStatus: { $in: ['COMPLETED', 'VERIFIED'] } },
+      ],
     });
 
     const avgSessionDuration = Math.round(sessionStatsAgg[0]?.avgDuration || 0);
@@ -981,10 +1025,14 @@ export class AnalyticsService {
         ? Number((((prevSessionStatsAgg[0]?.bounces || 0) / prevTotalSessions) * 100).toFixed(1))
         : 0;
 
+    const convertedDenominator = Math.max(1, uniqueVisitors);
+    const effectiveConverted = Math.min(uniqueVisitors, Math.max(convertedVisitorsCount, totalRegisteredInRange));
     const conversionRate =
-      uniqueVisitors > 0 ? Number(((totalRegisteredInRange / uniqueVisitors) * 100).toFixed(1)) : 0;
+      uniqueVisitors > 0 ? Math.min(100, Number(((effectiveConverted / convertedDenominator) * 100).toFixed(1))) : 0;
     const prevConversionRate =
-      prevUniqueVisitors > 0 ? Number(((prevRegisteredInRange / prevUniqueVisitors) * 100).toFixed(1)) : 0;
+      prevUniqueVisitors > 0
+        ? Math.min(100, Number(((Math.min(prevUniqueVisitors, prevRegisteredInRange) / prevUniqueVisitors) * 100).toFixed(1)))
+        : 0;
 
     // Growth Time Series (daily / weekly / monthly)
     const gran = filters.granularity || 'daily';
@@ -1073,7 +1121,7 @@ export class AnalyticsService {
       date: g._id,
       visitors: g.visitorsSet?.length || 0,
       uniqueVisitors: g.visitorsSet?.length || 0,
-      returningVisitors: Math.max(0, (g.sessions || 0) - (g.visitorsSet?.length || 0)),
+      returningVisitors: returningVisitors > 0 ? Math.min(g.visitorsSet?.length || 0, returningVisitors) : 0,
       sessions: g.sessions || 0,
       pageViews: pvMap.get(g._id) || 0,
     }));
@@ -1209,15 +1257,17 @@ export class AnalyticsService {
         userRole: 'EMPLOYER',
         createdAt: { $gte: start, $lte: end },
       }),
-      UserModel.countDocuments({ role: 'TEACHER', createdAt: { $gte: start, $lte: end } }),
-      UserModel.countDocuments({ role: 'EMPLOYER', createdAt: { $gte: start, $lte: end } }),
+      UserModel.countDocuments({ role: 'TEACHER', importedByAdmin: { $ne: true }, createdAt: { $gte: start, $lte: end } }),
+      UserModel.countDocuments({ role: 'EMPLOYER', importedByAdmin: { $ne: true }, createdAt: { $gte: start, $lte: end } }),
       UserModel.countDocuments({
         role: 'TEACHER',
+        importedByAdmin: { $ne: true },
         createdAt: { $gte: start, $lte: end },
         $or: [{ isVerified: true }, { emailVerified: true }, { phoneVerified: true }],
       }),
       UserModel.countDocuments({
         role: 'EMPLOYER',
+        importedByAdmin: { $ne: true },
         createdAt: { $gte: start, $lte: end },
         $or: [{ isVerified: true }, { emailVerified: true }, { phoneVerified: true }],
       }),
@@ -1232,7 +1282,7 @@ export class AnalyticsService {
         loginAt: { $gte: start, $lte: end },
       }),
       JobApplicationModel.distinct('teacherId', { createdAt: { $gte: start, $lte: end } }),
-      JobVacancyModel.distinct('postedById', { createdAt: { $gte: start, $lte: end } }),
+      JobVacancyModel.distinct('postedBy', { createdAt: { $gte: start, $lte: end } }),
     ]);
 
     const buildStages = (counts: Array<{ stage: string; count: number }>) => {
@@ -1382,8 +1432,8 @@ export class AnalyticsService {
         { $group: { _id: '$teacherId', count: { $sum: 1 } } },
       ]),
       JobVacancyModel.aggregate([
-        { $match: { postedById: { $in: userIds } } },
-        { $group: { _id: '$postedById', count: { $sum: 1 } } },
+        { $match: { postedBy: { $in: userIds } } },
+        { $group: { _id: '$postedBy', count: { $sum: 1 } } },
       ]),
       TeacherProfileModel.find({ userId: { $in: userIds } })
         .select('userId profileCompletionScore')
@@ -1395,6 +1445,14 @@ export class AnalyticsService {
       ]),
     ]);
 
+    const loginLastMap = new Map<string, Date>();
+    const recentLogins: any[] = await LoginHistoryModel.aggregate([
+      { $match: { userId: { $in: userIds }, result: 'SUCCESS' } },
+      { $sort: { loginAt: -1 } },
+      { $group: { _id: '$userId', lastLoginAt: { $first: '$loginAt' } } },
+    ]);
+    for (const l of recentLogins) loginLastMap.set(l._id, l.lastLoginAt);
+
     const sessMap = new Map(sessionCounts.map((s: any) => [s._id, s]));
     const appMap = new Map(appCounts.map((a: any) => [a._id, a.count]));
     const jobMap = new Map(jobCounts.map((j: any) => [j._id, j.count]));
@@ -1404,6 +1462,7 @@ export class AnalyticsService {
     const items = users.map((u: any) => {
       const s: any = sessMap.get(u.id);
       const act: any = actMap.get(u.id);
+      const resolvedLogin = u.lastLoginAt || loginLastMap.get(u.id) || null;
       return {
         userId: u.id,
         fullName: u.fullName,
@@ -1411,8 +1470,8 @@ export class AnalyticsService {
         phone: u.phone || '—',
         role: u.role,
         registrationDate: u.createdAt,
-        lastLogin: u.lastLoginAt || null,
-        lastActive: act?.lastActivityAt || s?.lastActive || u.lastLoginAt || u.createdAt,
+        lastLogin: resolvedLogin,
+        lastActive: act?.lastActivityAt || s?.lastActive || resolvedLogin || u.updatedAt || u.createdAt,
         totalSessions: s?.sessions || 0,
         pagesVisited: s?.pageViews || 0,
         totalApplications: appMap.get(u.id) || 0,
@@ -1428,11 +1487,11 @@ export class AnalyticsService {
 
   async getUserActivityDetail(userId: string) {
     const user: any = await UserModel.findOne({ id: userId })
-      .select('id fullName email phone role status isBlocked verificationStatus emailVerified phoneVerified createdAt lastLoginAt')
+      .select('id fullName email phone role status isBlocked verificationStatus emailVerified phoneVerified emailVerifiedAt phoneVerifiedAt createdAt updatedAt lastLoginAt')
       .lean();
     if (!user) return null;
 
-    const [activities, logins, sessions, events, applications, jobs, interviews, institution] = await Promise.all([
+    const [activities, logins, sessions, events, applications, jobs, interviews, institution, teacherProfile, auditActions] = await Promise.all([
       UserActivityModel.find({ userId }).sort({ createdAt: -1 }).limit(150).lean(),
       LoginHistoryModel.find({ userId }).sort({ loginAt: -1 }).limit(30).lean(),
       VisitorSessionModel.find({ userId }).sort({ startedAt: -1 }).limit(30).lean(),
@@ -1441,16 +1500,18 @@ export class AnalyticsService {
         ? JobApplicationModel.find({ teacherId: userId }).sort({ createdAt: -1 }).limit(30).lean()
         : Promise.resolve([]),
       user.role === 'EMPLOYER'
-        ? JobVacancyModel.find({ postedById: userId }).sort({ createdAt: -1 }).limit(30).lean()
+        ? JobVacancyModel.find({ postedBy: userId }).sort({ createdAt: -1 }).limit(30).lean()
         : Promise.resolve([]),
-      InterviewModel.find({ $or: [{ teacherId: userId }, { employerId: userId }] })
+      InterviewModel.find({ $or: [{ teacherId: userId }, { institutionId: userId }] })
         .sort({ createdAt: -1 })
         .limit(20)
         .lean(),
-      user.role === 'EMPLOYER' ? InstitutionModel.findOne({ userId }).lean() : Promise.resolve(null),
+      user.role === 'EMPLOYER' ? InstitutionModel.findOne({ ownerId: userId }).lean() : Promise.resolve(null),
+      user.role === 'TEACHER' ? TeacherProfileModel.findOne({ userId }).lean() : Promise.resolve(null),
+      AuditLogModel.find({ $or: [{ userId }, { resourceId: userId }] }).sort({ createdAt: -1 }).limit(20).lean(),
     ]);
 
-    // Merge recorded UserActivity events + derived lifecycle events cleanly sorted newest-first
+    // Merge recorded UserActivity events + real DB lifecycle milestones cleanly sorted newest-first
     const timeline: any[] = activities.map((a: any) => ({
       id: a.id,
       timestamp: a.createdAt,
@@ -1461,7 +1522,6 @@ export class AnalyticsService {
       pageUrl: a.pageUrl,
     }));
 
-    // Include account creation baseline
     timeline.push({
       id: `created-${user.id}`,
       timestamp: user.createdAt,
@@ -1471,13 +1531,57 @@ export class AnalyticsService {
       description: `Registered email: ${user.email}`,
     });
 
+    if (user.emailVerified) {
+      timeline.push({
+        id: `ev-${user.id}`,
+        timestamp: user.emailVerifiedAt || user.updatedAt || user.createdAt,
+        actionType: 'EMAIL_VERIFIED',
+        category: 'VERIFICATION',
+        title: 'Email Address Verified',
+        description: user.email,
+      });
+    }
+
+    if (user.phoneVerified) {
+      timeline.push({
+        id: `pv-${user.id}`,
+        timestamp: user.phoneVerifiedAt || user.updatedAt || user.createdAt,
+        actionType: 'MOBILE_VERIFIED',
+        category: 'VERIFICATION',
+        title: 'Mobile Number Verified',
+        description: user.phone || 'Verified via SMS OTP',
+      });
+    }
+
+    if ((teacherProfile as any)?.resumeUrl) {
+      timeline.push({
+        id: `cv-${user.id}`,
+        timestamp: (teacherProfile as any).updatedAt || user.updatedAt,
+        actionType: 'CV_UPLOADED',
+        category: 'PROFILE',
+        title: 'CV / Resume Uploaded',
+        description: (teacherProfile as any).resumeFileName || 'PDF Resume attached',
+      });
+    }
+
+    if (institution) {
+      timeline.push({
+        id: `inst-${(institution as any).id}`,
+        timestamp: (institution as any).createdAt || user.createdAt,
+        actionType: 'INSTITUTION_REGISTERED',
+        category: 'INSTITUTION',
+        title: `Institution Registered: ${(institution as any).name}`,
+        description: `Status: ${(institution as any).verificationStatus}`,
+      });
+    }
+
     for (const app of applications as any[]) {
       timeline.push({
         id: `app-${app.id}`,
         timestamp: app.createdAt,
         actionType: 'JOB_APPLIED',
         category: 'APPLICATION',
-        title: `Applied for Job (${app.status})`,
+        title: `Applied for Job (${app.stage || 'APPLIED'})`,
         description: `Job ID: ${app.jobId}`,
       });
     }
@@ -1499,8 +1603,19 @@ export class AnalyticsService {
         timestamp: iv.createdAt,
         actionType: 'INTERVIEW_SCHEDULED',
         category: 'INTERVIEW',
-        title: `Interview Scheduled (${iv.mode || 'ONLINE'})`,
+        title: `Interview Scheduled (${iv.interviewType || 'ONLINE'})`,
         description: `Scheduled for ${iv.scheduledTime}`,
+      });
+    }
+
+    for (const aud of auditActions as any[]) {
+      timeline.push({
+        id: `aud-${aud.id}`,
+        timestamp: aud.createdAt,
+        actionType: aud.action,
+        category: 'AUDIT',
+        title: aud.action.replace(/_/g, ' '),
+        description: `${aud.resourceType || 'System'} • ${aud.resourceId || ''}`,
       });
     }
 
@@ -1654,14 +1769,14 @@ export class AnalyticsService {
       UserModel.countDocuments({ role: 'TEACHER', lastLoginAt: { $gte: activeSince } }),
       AnalyticsEventModel.countDocuments({ eventType: 'job_viewed', createdAt: { $gte: start, $lte: end } }),
       JobApplicationModel.countDocuments({ createdAt: { $gte: start, $lte: end } }),
-      JobApplicationModel.countDocuments({ status: 'SHORTLISTED', createdAt: { $gte: start, $lte: end } }),
+      JobApplicationModel.countDocuments({ stage: 'SHORTLISTED', createdAt: { $gte: start, $lte: end } }),
       TeacherProfileModel.countDocuments({ profileCompletionScore: { $gte: 70 } }),
       TeacherProfileModel.countDocuments({ resumeUrl: { $exists: true, $ne: '' } }),
       VisitorModel.countDocuments({ linkedUserRole: 'TEACHER', totalSessions: { $gte: 2 } }),
       UserModel.countDocuments({ role: 'EMPLOYER' }),
-      InstitutionModel.countDocuments({ isVerified: true }),
+      InstitutionModel.countDocuments({ verificationStatus: 'VERIFIED' }),
       JobVacancyModel.countDocuments({ createdAt: { $gte: start, $lte: end } }),
-      JobVacancyModel.countDocuments({ status: 'OPEN' }),
+      JobVacancyModel.countDocuments({ status: 'ACTIVE' }),
       SubscriptionModel.countDocuments({ plan: { $ne: 'FREE' }, status: 'ACTIVE' }),
       AnalyticsEventModel.aggregate([
         { $match: { eventType: 'job_viewed', targetId: { $exists: true, $ne: '' }, createdAt: { $gte: start, $lte: end } } },
@@ -1670,14 +1785,14 @@ export class AnalyticsService {
         { $limit: 10 },
       ]),
       JobVacancyModel.aggregate([
-        { $unwind: '$subjects' },
-        { $group: { _id: '$subjects', count: { $sum: 1 } } },
+        { $match: { subject: { $exists: true, $ne: '' } } },
+        { $group: { _id: '$subject', count: { $sum: 1 } } },
         { $sort: { count: -1 } },
         { $limit: 8 },
       ]),
       JobVacancyModel.aggregate([
-        { $unwind: '$teachingLevels' },
-        { $group: { _id: '$teachingLevels', count: { $sum: 1 } } },
+        { $match: { teachingLevel: { $exists: true, $ne: '' } } },
+        { $group: { _id: '$teachingLevel', count: { $sum: 1 } } },
         { $sort: { count: -1 } },
         { $limit: 8 },
       ]),
