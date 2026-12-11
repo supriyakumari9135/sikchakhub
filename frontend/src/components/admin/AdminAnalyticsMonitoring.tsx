@@ -441,8 +441,9 @@ export const AdminAnalyticsMonitoring: React.FC<{ activeView: AnalyticsViewType 
     if (overviewQuery.isLoading) return <SkeletonCards count={8} />;
     if (overviewQuery.isError) {
       return (
-        <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-center text-sm text-red-700">
-          Failed to load real analytics from database. Please retry.
+        <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-center space-y-1.5">
+          <div className="text-sm font-bold text-red-700">Failed to load analytics data</div>
+          <div className="text-xs text-red-600">{(overviewQuery.error as Error)?.message || 'Please check backend deployment and retry.'}</div>
         </div>
       );
     }
